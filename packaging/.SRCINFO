@@ -1,0 +1,112 @@
+pkgbase = vela
+	pkgdesc = Quickshell desktop shell for Hyprland with guided user setup
+	pkgver = 0.1.19
+	pkgrel = 1
+	arch = x86_64
+	license = GPL-3.0-or-later
+	checkdepends = lua
+	checkdepends = desktop-file-utils
+	checkdepends = cage
+	checkdepends = qt6-tools
+	checkdepends = xorg-server-xvfb
+	checkdepends = hyprsunset
+	makedepends = cargo
+	makedepends = pkgconf
+	depends = quickshell>=0.3.1
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = qt6-svg
+	depends = hyprland>=0.56.2
+	depends = uwsm
+	depends = systemd
+	depends = util-linux
+	depends = procps-ng
+	depends = bash
+	depends = coreutils
+	depends = tzdata
+	depends = glib2
+	depends = gsettings-desktop-schemas
+	depends = polkit
+	depends = hyprpolkitagent
+	depends = pipewire
+	depends = pipewire-pulse
+	depends = wireplumber
+	depends = libpulse
+	depends = libdrm
+	depends = libdisplay-info>=0.3
+	depends = networkmanager
+	depends = bluez
+	depends = bluez-utils
+	depends = xdg-desktop-portal
+	depends = xdg-desktop-portal-hyprland
+	depends = xdg-desktop-portal-gtk
+	depends = xdg-utils
+	depends = xdg-terminal-exec
+	depends = upower
+	depends = brightnessctl
+	depends = ddcutil
+	depends = i2c-tools
+	depends = adwaita-fonts
+	depends = adwaita-icon-theme
+	depends = qt5-wayland
+	depends = fontconfig
+	depends = grim
+	depends = slurp
+	depends = hyprpicker
+	depends = wl-clipboard
+	source = vela-0.1.19.tar.gz
+	sha256sums = 81434cf75c11f5d435827ae4291ced1c45e2f30b2f1a466cfa35f0c5124460fc
+
+pkgname = vela
+	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup
+	optdepends = vela-hyprlock-config: optional Vela lock-screen appearance
+	optdepends = vela-hypridle-config: optional idle and lock-before-sleep setup
+	optdepends = hyprsunset: Night Light controls
+	optdepends = gnome-keyring: optional Secret Service and login keyring
+	optdepends = librewolf: suggested web browser
+	optdepends = thunar: suggested file manager (or configure another default file manager)
+	optdepends = tumbler: thumbnail previews in Thunar
+	optdepends = thunar-volman: removable device management in Thunar
+	optdepends = thunar-archive-plugin: archive actions in Thunar
+	optdepends = file-roller: archive manager for Thunar archive actions
+	optdepends = gvfs: Thunar trash, removable storage and remote filesystem support
+	optdepends = gvfs-mtp: Thunar Android MTP file transfer
+	optdepends = gvfs-dnssd: Thunar WebDAV and network service discovery
+	optdepends = networkmanager-vpn-plugin-openvpn: OpenVPN connections
+	optdepends = networkmanager-vpn-plugin-openconnect: OpenConnect VPN connections
+	optdepends = networkmanager-vpn-plugin-l2tp: L2TP VPN connections
+	optdepends = networkmanager-vpn-plugin-pptp: PPTP VPN connections
+	optdepends = networkmanager-vpn-plugin-sstp: SSTP VPN connections
+	optdepends = networkmanager-vpn-plugin-vpnc: VPNC connections
+	optdepends = networkmanager-strongswan: IKEv2/IPsec VPN connections
+	optdepends = power-profiles-daemon: power profile controls (compatible providers also supported)
+	optdepends = pipewire-alsa: route ALSA applications through PipeWire
+
+pkgname = vela-sddm-config
+	pkgdesc = Optional SDDM theme and reviewed login configuration for Vela
+	arch = any
+	depends = vela=0.1.19-1
+	depends = sddm
+	depends = gnome-keyring
+
+pkgname = vela-hyprlock-config
+	pkgdesc = Optional Hyprlock appearance template for Vela
+	arch = any
+	depends = vela=0.1.19-1
+	depends = hyprlock
+
+pkgname = vela-hypridle-config
+	pkgdesc = Optional Hypridle locking and idle defaults for Vela
+	arch = any
+	depends = vela=0.1.19-1
+	depends = vela-hyprlock-config=0.1.19-1
+	depends = hypridle
+
+pkgname = vela-desktop
+	pkgdesc = Recommended Vela desktop integrations (activation remains explicit)
+	arch = any
+	depends = vela=0.1.19-1
+	depends = vela-sddm-config=0.1.19-1
+	depends = vela-hyprlock-config=0.1.19-1
+	depends = vela-hypridle-config=0.1.19-1
+	depends = hyprsunset

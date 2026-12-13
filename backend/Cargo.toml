@@ -1,0 +1,38 @@
+[package]
+name = "vela-backend"
+version = "0.1.19"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+default-run = "vela-backend"
+
+[dependencies]
+x11rb = "0.13.2"
+xembsni = { git = "https://github.com/jmylchreest/xembsni", rev = "7de94a2afdc8bed78afd448b4dbe49076de3b98a" }
+tokio = { version = "1", features = ["rt", "macros", "net", "io-util", "time", "signal", "sync", "process", "fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+zip = { version = "8.6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+time = { version = "0.3", features = ["formatting", "macros"] }
+base64 = "0.23"
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+futures-util = "0.3"
+pulse = { package = "libpulse-binding", version = "2.30" }
+rustix = { version = "1", features = ["event", "fs", "process", "rand", "stdio", "time"] }
+tempfile = "3.27.0"
+sha2 = "0.11.0"
+drm = "0.15.0"
+libdisplay-info = { version = "0.3.0", features = ["v0_3"] }
+gio = "0.22.10"
+
+[profile.release]
+lto = "thin"
+strip = true
+
+[patch."https://github.com/jmylchreest/xembsni"]
+xembsni-tray-host = { path = "vendor/xembsni-tray-host" }
+
+[workspace]
+members = ["vendor/xembsni-tray-host"]
+default-members = ["."]

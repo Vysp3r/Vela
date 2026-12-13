@@ -1,0 +1,1554 @@
+[
+  {
+    "name": "wifi-active-ap-priority",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": true,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 70,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": true,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "ssid": "Cafe: \\",
+            "active": true,
+            "signal": 70,
+            "key": "WPA2 Personal:436166653a205c",
+            "security": "WPA2 Personal",
+            "joinSecurity": "wpa-psk",
+            "uuid": "a"
+          }
+        ],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [],
+        "devices": [],
+        "visible": false
+      }
+    }
+  },
+  {
+    "name": "signal-update",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": true,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": true,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [
+          {
+            "ssid": "Cafe: \\",
+            "active": true,
+            "signal": 12,
+            "key": "WPA2 Personal:436166653a205c",
+            "security": "WPA2 Personal",
+            "joinSecurity": "wpa-psk",
+            "uuid": "a"
+          }
+        ],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [],
+        "devices": [],
+        "visible": false
+      }
+    }
+  },
+  {
+    "name": "radio-disabled",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [],
+        "devices": [],
+        "visible": false
+      }
+    }
+  },
+  {
+    "name": "vpn-connecting-underlying-wifi",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      },
+      "/vpn": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Work",
+          "Uuid": "v",
+          "Type": "vpn",
+          "State": 1,
+          "Devices": [
+            "/device"
+          ]
+        }
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [
+          {
+            "name": "Work",
+            "uuid": "v",
+            "type": "vpn",
+            "device": "wlan0",
+            "state": "connecting"
+          }
+        ],
+        "devices": [],
+        "visible": true
+      }
+    }
+  },
+  {
+    "name": "vpn-state-2",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      },
+      "/vpn": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Work",
+          "Uuid": "v",
+          "Type": "vpn",
+          "State": 2,
+          "Devices": [
+            "/device"
+          ]
+        }
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [
+          {
+            "name": "Work",
+            "uuid": "v",
+            "type": "vpn",
+            "device": "wlan0",
+            "state": "active"
+          }
+        ],
+        "devices": [],
+        "visible": true
+      }
+    }
+  },
+  {
+    "name": "vpn-state-3",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      },
+      "/vpn": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Work",
+          "Uuid": "v",
+          "Type": "vpn",
+          "State": 3,
+          "Devices": [
+            "/device"
+          ]
+        }
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [
+          {
+            "name": "Work",
+            "uuid": "v",
+            "type": "vpn",
+            "device": "wlan0",
+            "state": "disconnecting"
+          }
+        ],
+        "devices": [],
+        "visible": true
+      }
+    }
+  },
+  {
+    "name": "vpn-state-4",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      },
+      "/vpn": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Work",
+          "Uuid": "v",
+          "Type": "vpn",
+          "State": 4,
+          "Devices": [
+            "/device"
+          ]
+        }
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [
+          {
+            "name": "Work",
+            "uuid": "v",
+            "type": "vpn",
+            "device": "wlan0",
+            "state": "disconnected"
+          }
+        ],
+        "devices": [],
+        "visible": true
+      }
+    }
+  },
+  {
+    "name": "wireguard",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      },
+      "/profile": {
+        "org.freedesktop.NetworkManager.Settings.Connection": {}
+      },
+      "/vpn": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Work",
+          "Uuid": "v",
+          "Type": "wireguard",
+          "State": 4,
+          "Devices": [
+            "/device"
+          ]
+        }
+      }
+    },
+    "settings": {
+      "/profile": {
+        "connection": {
+          "id": "Cafe",
+          "uuid": "a",
+          "type": "802-11-wireless"
+        },
+        "802-11-wireless": {
+          "ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ]
+        },
+        "802-11-wireless-security": {
+          "key-mgmt": "wpa-psk",
+          "psk": "SECRET"
+        },
+        "802-1x": {
+          "password": "SECRET"
+        },
+        "vpn": {
+          "secrets": {
+            "password": "SECRET"
+          }
+        },
+        "ipv4": {
+          "method": "manual",
+          "address-data": [
+            {
+              "address": "10.1.2.3",
+              "prefix": 24
+            }
+          ],
+          "dns-data": [
+            "1.1.1.1"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [
+          {
+            "uuid": "a",
+            "name": "Cafe",
+            "type": "802-11-wireless",
+            "ssid": "Cafe: \\",
+            "device": "wlan0",
+            "autoconnect": true,
+            "metered": "unknown",
+            "personal": true,
+            "security": "wpa-psk",
+            "options": {
+              "ipv4.method": "manual",
+              "ipv4.addresses": "10.1.2.3/24",
+              "ipv4.dns": "1.1.1.1",
+              "ipv4.dns-search": "",
+              "ipv6.addresses": "",
+              "ipv6.dns": "",
+              "ipv6.dns-search": "",
+              "802-11-wireless.ssid": "Cafe: \\",
+              "802-11-wireless-security.key-mgmt": "wpa-psk"
+            }
+          }
+        ],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [
+          {
+            "name": "Work",
+            "uuid": "v",
+            "type": "wireguard",
+            "device": "wlan0",
+            "state": "disconnected"
+          }
+        ],
+        "devices": [],
+        "visible": true
+      }
+    }
+  },
+  {
+    "name": "deleted-profile",
+    "objects": {
+      "/org/freedesktop/NetworkManager": {
+        "org.freedesktop.NetworkManager": {
+          "WirelessEnabled": false,
+          "Connectivity": 4
+        }
+      },
+      "/device": {
+        "org.freedesktop.NetworkManager.Device": {
+          "Interface": "wlan0",
+          "DeviceType": 2,
+          "State": 100,
+          "ActiveConnection": "/active"
+        },
+        "org.freedesktop.NetworkManager.Device.Wireless": {
+          "AccessPoints": [
+            "/ap",
+            "/ap2"
+          ],
+          "ActiveAccessPoint": "/ap",
+          "LastScan": 50
+        }
+      },
+      "/ap": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 12,
+          "RsnFlags": 256
+        }
+      },
+      "/ap2": {
+        "org.freedesktop.NetworkManager.AccessPoint": {
+          "Ssid": [
+            67,
+            97,
+            102,
+            101,
+            58,
+            32,
+            92
+          ],
+          "Strength": 90,
+          "RsnFlags": 256
+        }
+      },
+      "/active": {
+        "org.freedesktop.NetworkManager.Connection.Active": {
+          "Id": "Cafe",
+          "Uuid": "a",
+          "Type": "802-11-wireless",
+          "State": 2
+        }
+      }
+    },
+    "settings": {},
+    "expected": {
+      "network": {
+        "devices": [
+          {
+            "name": "wlan0",
+            "type": "wifi",
+            "state": "connected",
+            "connection": "Cafe",
+            "uuid": "a"
+          }
+        ],
+        "wifi": {
+          "name": "wlan0",
+          "type": "wifi",
+          "state": "connected",
+          "connection": "Cafe",
+          "uuid": "a"
+        },
+        "wifiEnabled": false,
+        "profiles": [],
+        "networks": [],
+        "connectivity": 4,
+        "lastScan": 50
+      },
+      "vpn": {
+        "profiles": [],
+        "devices": [],
+        "visible": false
+      }
+    }
+  },
+  {
+    "name": "daemon-reconnect-empty",
+    "objects": {},
+    "settings": {},
+    "expected": {
+      "network": {
+        "devices": [],
+        "wifi": null,
+        "wifiEnabled": false,
+        "profiles": [],
+        "networks": [],
+        "connectivity": 0,
+        "lastScan": -1
+      },
+      "vpn": {
+        "profiles": [],
+        "devices": [],
+        "visible": false
+      }
+    }
+  }
+]

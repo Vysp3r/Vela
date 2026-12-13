@@ -1,0 +1,129 @@
+import QtQuick
+import QtTest
+import "../services/AppSearch.js" as Search
+import "../services/LauncherCatalog.js" as Catalog
+import "../services/SearchProviders.js" as Providers
+import "../services/SettingsDestinations.js" as Destinations
+
+TestCase {
+    name: "SearchProviders"
+    function test_settings() {
+        var cases = [["settings oled","appearance"], ["shell information","system.about"], ["night light","displays.night-light"], ["screen lock","privacy.lock"], ["bluetooth","bluetooth"]];
+        cases.forEach(function(pair) {
+            var results = Providers.search(pair[0]);
+            verify(results.length > 0, pair[0]);
+            compare(results[0].destination, pair[1], pair[0]);
+            compare(results[0].kind, "action");
+        });
+        verify(Providers.search("settings").length <= 12);
+        compare(Providers.search("unrelated missing thing").length, 0);
+    }
+    function test_removedProviders() {
+        for (const query of ["2+3*4", "10 km to mi", "emoji heart", "symbol degree", ":smile:"])
+            compare(Providers.search(query).length, 0, query);
+    }
+    function test_rankingAndDeduplication() {
+        const app = {id:"paint", name:"Paint", keywords:["monitors"]};
+        const exactApp = {id:"monitors", name:"Monitors"};
+        const actions = Providers.search("monitors").concat(Catalog.actions());
+        let result = Search.merge(Search.ranked([Search.normalize(app, app.name)], "monitors"), actions, "monitors");
+        verify(result[0].kind === "action");
+        compare(result.filter(e => e.destination === "displays").length, 1);
+        result = Search.merge(Search.ranked([Search.normalize(exactApp, exactApp.name)], "monitors"), actions, "monitors");
+        compare(result[0].id, "monitors");
+    }
+    function test_wordAndTypoMatching() {
+        const app = {id:"org.example.editor", name:"Visual.Studio-Code"};
+        const firefox = {id:"firefox", name:"Firefox"};
+        const index = [app, firefox].map(a => Search.normalize(a, a.name));
+        compare(Search.search(index, "code visual")[0].id, app.id);
+        compare(Search.ranked(index, "studio")[0].rank, 60);
+        compare(Search.search(index, "fireofx")[0].id, firefox.id);
+        compare(Search.search(index, "firefx")[0].id, firefox.id);
+        compare(Search.search(index, "firefoxx")[0].id, firefox.id);
+        compare(Search.search(index, "firefpx")[0].id, firefox.id);
+        compare(Search.search(index, "firefpa").length, 0);
+        compare(Search.search(index, "fix").length, 0);
+        compare(Search.search(index, "something unrelated").length, 0);
+        compare(Search.search(index, "").length, 0);
+        const aliased = [Search.normalize(app, "Studio Editor")];
+        compare(Search.ranked(aliased, "studio editor")[0].rank, 100);
+        compare(Search.ranked(aliased, "visual.studio-code")[0].rank, 100);
+        compare(Search.ranked(aliased, "editor visual")[0].rank, 55);
+    }
+    // Full-sort oracle checks the bounded path across ranks, ties and fuzzy fallback.
+    function test_boundedRanking() {
+        const entries = Array.from({length: 2000}, (_, i) => ({
+            id: "fixture-" + i,
+            name: ["Editor", "Editor " + ((i * 7919) % 2000), "Text Editor", "Other"][i % 4],
+            genericName: "Text editor", keywords: ["document"]
+        }));
+        for (const input of [entries, entries.slice().reverse()]) {
+            const index = input.map(e => Search.normalize(e, e.name));
+            for (const query of ["editor", "text", "document", "edtiro", "edtor", "fixture-9", "absent"]) {
+                let expected = index.map((f, position) => ({entry: f.entry, label: f.displayName, position: position,
+                    rank: Search.score(f, query, false)})).filter(m => m.rank > 0);
+                if (!expected.length)
+                    expected = index.map((f, position) => ({entry: f.entry, label: f.displayName, position: position,
+                        rank: Search.score(f, query, true)})).filter(m => m.rank > 0);
+                // Qt's JS sort does not preserve equal-key order; make the oracle stable.
+                expected.sort((a, b) => Search.order(a, b) || a.position - b.position);
+                compare(Search.ranked(index, query).map(m => m.entry.id).join(),
+                    expected.slice(0, 40).map(m => m.entry.id).join(), query);
+            }
+        }
+    }
+    function test_currentSearchNamesAndLegacyIpc() {
+        const actions = Catalog.actions();
+        for (const query of ["arrangement", "keyboard help"]) {
+            compare(Providers.search(query).length, 0, query);
+            verify(!Search.merge([], Providers.search(query).concat(actions), query).some(row => row.destination), query);
+        }
+        for (const legacy of ["Audio", "Display comfort", "Default apps", "Setup"])
+            verify(!actions.some(row => row.name === legacy), legacy);
+        compare(Search.merge([], actions, "open audio")[0].name, "Sound");
+        const app = {id:"some-audio", name:"Some audio"};
+        const matches = Search.merge(Search.ranked([Search.normalize(app, app.name)], "audio"), actions, "audio");
+        compare(matches[0].id, app.id);
+        verify(matches.some(row => row.destination === "sound"));
+        compare(Providers.search("audio")[0].destination, "sound");
+        compare(Search.merge([], Providers.search("settings").concat(actions), "settings")[0].page, "Settings");
+        verify(!actions.some(row => row.page === "Tools"));
+        compare(Catalog.ipcRoute("Audio").destination, "sound");
+        compare(Catalog.ipcRoute("Battery").destination, "power");
+        compare(Catalog.ipcRoute("Battery").anchor, "batteryReadings");
+        compare(Catalog.ipcRoute("Power settings").destination, "power");
+        compare(Catalog.ipcRoute("Power").page, "Power");
+        compare(Catalog.ipcRoute("Power").destination, undefined);
+        compare(Catalog.ipcRoute("Desktop tools"), null);
+        compare(Catalog.ipcRoute("Capture").page, "Capture");
+        compare(Catalog.ipcRoute("Edit app"), null);
+        compare(Catalog.ipcRoute("unknown"), null);
+    }
+    function test_catalogue() {
+        verify(!Catalog.tools.some(t => t.page === "Keyboard help"));
+        for (const tool of Catalog.tools) verify(Catalog.detailPages.includes(tool.page));
+        const result = Search.merge([], Catalog.actions(), "screenshot");
+        compare(result[0].page, "Capture");
+        compare(Search.merge([], Catalog.actions(), "open audio")[0].destination, "sound");
+    }
+    function test_removedShellActions() {
+        const actions = Catalog.actions();
+        // Test the complete catalogue consumed by the launcher, including actions
+        // that used to be appended outside the catalogue when a service existed.
+        for (const query of ["presentation", "keep awake", "clipboard", "calendar", "setup", "default apps", "autostart", "display setups"])
+            compare(Search.merge([], Providers.search(query).concat(actions), query).length, 0, query);
+        compare(actions.filter(e => e.action).map(e => e.action).join(), "lock");
+        compare(Search.merge([], actions, "lock session")[0].action, "lock");
+    }
+    function test_canonicalSettingsActions() {
+        const actions = Catalog.actions();
+        for (const destination of Destinations.destinations) {
+            const query = destination.title.toLowerCase();
+            const results = Search.merge([], Providers.search(query).concat(actions), query);
+            compare(results.filter(e => e.destination === destination.id).length, 1, query);
+            verify(!results.some(e => e.page && Catalog.settingsDestination(e.page) === destination.id), query);
+        }
+        compare(Catalog.ipcRoute("Notifications").destination, "notifications");
+    }
+}

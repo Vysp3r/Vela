@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+preferences.json
+.local/
+
+# Rust build artifacts
+backend/target/
+tools/target/
+
+camera-backend/target/
+
+# Local packaging artifacts
+packaging/src/
+packaging/pkg/
+packaging/*.tar.*
+
+# Private migration exports and local desktop snapshots
+vela-private*.zip
+vela-source*.zip
+desktop-backups/
+
+# Local agent/session configuration
+.codex/
+.agents/

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+VELA_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+if ! command -v cargo >/dev/null; then
+    echo 'vela: Rust/Cargo is required. Install it explicitly, then retry.' >&2
+    exit 1
+fi
+exec cargo run --quiet --locked --manifest-path "$VELA_ROOT/tools/Cargo.toml" -- \
+    --root "$VELA_ROOT" "$@"

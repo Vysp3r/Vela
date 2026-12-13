@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = vela-sddm-config
+
+[Action]
+Description = Refreshing the Vela-managed SDDM theme
+When = PostTransaction
+Exec = /usr/lib/vela/vela-backend sddm-migration /usr/share/quickshell/vela --refresh-theme --apply

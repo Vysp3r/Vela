@@ -1,0 +1,40 @@
+{
+  "private": {
+    "assets": {},
+    "defaultsRevision": "23d2750cf254db6fbbaaaf1bce87dfd606dc2082a14e1086d630d801e4687707",
+    "files": {
+      "system/etc/greetd/regreet.css": {
+        "blob": "656b6e7586d77b1b05a18b4bac346bf52fc51e27b016c5257508cd8a9f515c05",
+        "mode": 420
+      }
+    },
+    "format": "vela-desktop-private",
+    "origins": {
+      "config": "/tmp/vela-checkpoint-generator-ef18b5d0/config",
+      "data": "/tmp/vela-checkpoint-generator-ef18b5d0/data",
+      "home": "/tmp/vela-checkpoint-generator-ef18b5d0/home",
+      "source": "/tmp/vela-fixture/source",
+      "state": "/tmp/vela-checkpoint-generator-ef18b5d0/state",
+      "system": "/"
+    },
+    "shared": [
+      "system/etc/sddm.conf.d/10-vela.conf",
+      "system/usr/share/sddm/themes/vela/Main.qml",
+      "system/usr/share/sddm/themes/vela/metadata.desktop",
+      "system/usr/share/sddm/vela-sessions/vela.desktop",
+      "system/usr/share/wayland-sessions/vela.desktop"
+    ],
+    "software": {},
+    "version": 1,
+    "warnings": []
+  },
+  "source": {
+    "backend/example.sh": {
+      "blob": "63eef671f4ef99784cec18378189e181e3b5ae015c36efa9290393aabe750710",
+      "mode": 489
+    }
+  },
+  "sourceTracked": [
+    "backend/example.sh"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "scope": "Private Cage, Qt software renderer; calibrated on the development host, not portable hardware guarantees",
+  "wallpaper_cpu_percent": 6.0,
+  "wallpaper_paused_cpu_percent": 0.5,
+  "wallpaper_pss_kib": 163840,
+  "wallpaper_update_p95_ms": 70,
+  "rendered_open_ms": 500,
+  "search_p95_ms": 50,
+  "closed_memory_growth_kib": 16384
+}

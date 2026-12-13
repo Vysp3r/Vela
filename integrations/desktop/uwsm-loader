@@ -1,0 +1,1 @@
+. "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/vela/integrations/desktop/uwsm-env"

@@ -1,0 +1,21 @@
+name: Bug report
+description: Report a reproducible problem with Vela
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and installation method
+      description: Include Vela version or commit, Quickshell, Hyprland, distribution, and package or checkout.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Steps to reproduce, actual result, and expected result
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Relevant logs or screenshots
+      description: Remove credentials, personal paths, device and network identifiers, and private notification contents before attaching anything.

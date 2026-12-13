@@ -1,0 +1,15 @@
+{
+  "root": "/vela-legacy-fixture/project with spaces",
+  "links": [
+    {
+      "path": "/vela-legacy-fixture/config/quickshell/vela",
+      "target": "/vela-legacy-fixture/project with spaces",
+      "backup": "/vela-legacy-fixture/state/vela/backups/0"
+    },
+    {
+      "path": "/vela-legacy-fixture/config/systemd/user/vela.service",
+      "target": "/vela-legacy-fixture/project with spaces/systemd/vela.service",
+      "backup": "/vela-legacy-fixture/state/vela/backups/1"
+    }
+  ]
+}

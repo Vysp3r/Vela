@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Vela (Hyprland)
+Comment=Vela desktop with UWSM session management
+Exec=uwsm start -e -D Hyprland hyprland.desktop
+TryExec=uwsm
+Type=Application
+DesktopNames=Hyprland

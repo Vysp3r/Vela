@@ -1,0 +1,20 @@
+[Unit]
+Description=Vela desktop shell
+PartOf=graphical-session.target
+After=graphical-session.target hypridle.service
+ConditionEnvironment=WAYLAND_DISPLAY
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+# Applications are launched by UWSM in separate app units.
+# Check for legacy app descendants before restarting this service.
+Type=simple
+ExecStart=/usr/bin/qs --no-duplicate -c vela
+Restart=always
+RestartSec=5
+Slice=session.slice
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical-session.target

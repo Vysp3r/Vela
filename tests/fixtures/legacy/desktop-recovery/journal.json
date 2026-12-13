@@ -1,0 +1,20 @@
+{
+  "attempted": [
+    0
+  ],
+  "changes": [
+    {
+      "after": {
+        "blob": "a0772078bc9c1b963aebd13ee9f03294e52653764c0bfde35a85073ccfd4b58e",
+        "mode": 384
+      },
+      "before": {
+        "blob": "7ae43323d4a85299541dced1301d54953efcb36796e974599ced2f7d55436f7e",
+        "mode": 416
+      },
+      "key": "config/vela/preferences.json",
+      "path": "/tmp/vela-legacy-generator-p6_oxqgu/config/vela/preferences.json"
+    }
+  ],
+  "phase": "applied"
+}

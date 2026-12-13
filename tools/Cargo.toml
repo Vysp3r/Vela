@@ -1,0 +1,22 @@
+[package]
+name = "vela-tools"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+license = "GPL-3.0-or-later"
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+crc32fast = "1"
+flate2 = "1"
+libc = "0.2"
+regex = "1"
+rustix = { version = "1", features = ["process", "net", "param"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tar = "0.4"
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "macros", "time", "net", "io-util", "process"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }

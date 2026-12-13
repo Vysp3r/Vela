@@ -1,0 +1,15 @@
+# Shared desktop environment; personal additions belong in your private override.
+export QT_QPA_PLATFORM="wayland;xcb"
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export UWSM_APP_UNIT_TYPE=service
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+export QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough
+export XCURSOR_THEME=Adwaita
+export XCURSOR_SIZE=24
+
+# Refresh installed defaults before the graphical session starts Hypridle.
+if [ "${IN_UWSM_ENV_PRELOADER:-}" = true ]; then
+    /usr/bin/timeout 3s "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/vela/.local/bin/vela-backend" \
+        desktop "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/vela" \
+        refresh-locking-defaults || :
+fi

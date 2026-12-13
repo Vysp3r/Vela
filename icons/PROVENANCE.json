@@ -1,0 +1,350 @@
+{
+  "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/50.0",
+  "package": "adwaita-icon-theme 50.0-1",
+  "variants": "Each entry covers icons/<file> and icons/light/<file>.",
+  "assets": [
+    {
+      "file": "accessories-calculator-symbolic.svg",
+      "source": "legacy/accessories-calculator-symbolic.svg",
+      "upstream_sha256": "5a24fc5b41820aa388995363b978159e9fa8321d69e0720e0dfd0fef69ac826b",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "application-fallback.svg",
+      "source": "Original geometric artwork created for Vela, 2026-10-04",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "file": "applications-utilities-symbolic.svg",
+      "source": "categories/applications-utilities-symbolic.svg",
+      "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/51.0",
+      "package": "adwaita-icon-theme 51.0-1",
+      "upstream_sha256": "87e3898567ad8c4aeeb72670985906a6a6cc069df36c725dc8d82896df6ba319",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "audio-input-microphone-symbolic.svg",
+      "source": "devices/audio-input-microphone-symbolic.svg",
+      "upstream_sha256": "2ed932d679852639c7b2c89652d404bdfaa42916719ff3f134fac1f4f575d0ff",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "audio-volume-high-symbolic.svg",
+      "source": "status/audio-volume-high-symbolic.svg",
+      "upstream_sha256": "ed111cb22410a2c6b0556678662308f4ba3aa1cbca53b12fdd4939a52c0c7f52",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "audio-volume-low-symbolic.svg",
+      "source": "status/audio-volume-low-symbolic.svg",
+      "upstream_sha256": "789ad418ac0af947aeecaaf863b1fe622a2b657b9ae2346f79eb9aca1270d308",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "audio-volume-medium-symbolic.svg",
+      "source": "status/audio-volume-medium-symbolic.svg",
+      "upstream_sha256": "d2339a7d194e7b3ce9d352765883d167dd0e5c53a0a0983ed61faf4b755cb68c",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "audio-volume-muted-symbolic.svg",
+      "source": "status/audio-volume-muted-symbolic.svg",
+      "upstream_sha256": "9df9074f7acd05ae7f36e5bd26e5ef89eb188cd382106f807b039caf409ff539",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "audio-x-generic-symbolic.svg",
+      "source": "mimetypes/audio-x-generic-symbolic.svg",
+      "upstream_sha256": "e9d6377cc778790d383eaa2941e37b6a14b12dd6bd7b3852b9857e628364617a",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "bluetooth-active-symbolic.svg",
+      "source": "status/bluetooth-active-symbolic.svg",
+      "upstream_sha256": "885e7242c9a7acb263ef05587e2fa8dd779841b00e3912f6cb09a4c5bad788df",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "bluetooth-disabled-symbolic.svg",
+      "source": "status/bluetooth-disabled-symbolic.svg",
+      "upstream_sha256": "11ae5037828c7e8c1e0f5b79d8cced43de7f66a9f5eab7516c61e7c6a753f81c",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "camera-photo-symbolic.svg",
+      "source": "devices/camera-photo-symbolic.svg",
+      "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/51.0",
+      "package": "adwaita-icon-theme 51.0-1",
+      "upstream_sha256": "db24941a4681bbd0cc3e085d73830a4b657935103c5df0ffee7a82ec2c066df2",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "camera-web-symbolic.svg",
+      "source": "devices/camera-web-symbolic.svg",
+      "upstream_sha256": "213af102fe951e89d9bad1f2c22e1fd905b4fb44d7ff1befc29350a72902643b",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "document-save-symbolic.svg",
+      "source": "actions/document-save-symbolic.svg",
+      "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/51.0",
+      "package": "adwaita-icon-theme 51.0-1",
+      "upstream_sha256": "d04dcbd2f0fe2b8358666eb799aad626098fa7a04080fffbee6f006c66ce2df5",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "edit-paste-symbolic.svg",
+      "source": "actions/edit-paste-symbolic.svg",
+      "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/51.0",
+      "package": "adwaita-icon-theme 51.0-1",
+      "upstream_sha256": "ddd129f5f7547ee1d083b26d990f5ad3b742f8c6db02d9808a50ea5af176d217",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "emblem-system-symbolic.svg",
+      "source": "legacy/emblem-system-symbolic.svg",
+      "upstream_sha256": "30e76c3fc3bd2cd0c20cfc5eefe8078789df9f6072228dcdbc3de18288878c01",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "folder-music-symbolic.svg",
+      "source": "places/folder-music-symbolic.svg",
+      "upstream_sha256": "706d76d93ee8c91e0e9623c923eaf08f8d42369873e028a6e7f63e685dbdae10",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "github-symbolic.svg",
+      "source": "GitHub Octicons",
+      "license": "MIT",
+      "notice": "GITHUB-OCTICONS-LICENSE.txt"
+    },
+    {
+      "file": "input-gaming-symbolic.svg",
+      "source": "devices/input-gaming-symbolic.svg",
+      "upstream_sha256": "5e30ae01faa81a6ab0b5fb7a4bd32eada4e357712bdcd010672806c2b2f236bf",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-playback-pause-symbolic.svg",
+      "source": "actions/media-playback-pause-symbolic.svg",
+      "upstream_sha256": "4756cbc2235a2f241696218f438cdc8c24b32f04a913a722c76988088d921625",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-playback-start-symbolic.svg",
+      "source": "actions/media-playback-start-symbolic.svg",
+      "upstream_sha256": "6fc069b21b6b14a524afe7d3892da343eb2ca3fb4ef628a15b93826652ea05c0",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-playback-stop-symbolic.svg",
+      "source": "actions/media-playback-stop-symbolic.svg",
+      "upstream_sha256": "de717251084ed2ee64ae328919a4d75ec13dcc620061c67143dab5bb68f0c9df",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-playlist-repeat-song-symbolic.svg",
+      "source": "status/media-playlist-repeat-song-symbolic.svg",
+      "upstream_sha256": "b0106cca31b502c504acf17f5a5ace21fccf7b9f8a71b46fe7a6692b0a65b92e",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-playlist-repeat-symbolic.svg",
+      "source": "status/media-playlist-repeat-symbolic.svg",
+      "upstream_sha256": "bd04fc37895d21369f851164d97dd14d9caa551d594fddbeb8f4ce39c2d1e36f",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-playlist-shuffle-symbolic.svg",
+      "source": "status/media-playlist-shuffle-symbolic.svg",
+      "upstream_sha256": "cba8731c50d637316ead272bee1958b74d33a10366727b4e919e00596f922c2a",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-record-symbolic.svg",
+      "source": "actions/media-record-symbolic.svg",
+      "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/51.0",
+      "package": "adwaita-icon-theme 51.0-1",
+      "upstream_sha256": "e8aa9de260d6794dbad8a06b2effd3bc0449dcab2b8d0b103a753c23d255d745",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-skip-backward-symbolic.svg",
+      "source": "actions/media-skip-backward-symbolic.svg",
+      "upstream_sha256": "44f78a3fd87a0dc478389e23c04d45c56f0656a0d84ee3809315098e9ea46d08",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "media-skip-forward-symbolic.svg",
+      "source": "actions/media-skip-forward-symbolic.svg",
+      "upstream_sha256": "19a3c405db1d2f6e91df3bffd7607d77bff7ef6e978d4ac5ed44c1e202cf9e7c",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "microphone-sensitivity-muted-symbolic.svg",
+      "source": "status/microphone-sensitivity-muted-symbolic.svg",
+      "upstream_sha256": "a5c8ea865cf1fe52bbd5dc5ac78bd408798b6e9a43589e169026ec6f06e209c9",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "network-vpn-symbolic.svg",
+      "source": "status/network-vpn-symbolic.svg",
+      "upstream_sha256": "287480670c0814636fab520a0bb56059331aa890b0b18e3d89fe5d70619b3863",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "network-wired-disconnected-symbolic.svg",
+      "source": "status/network-wired-disconnected-symbolic.svg",
+      "upstream_sha256": "0f649a82c5df8b117bd9be232e36bbcf3e31b1f69dd41cf5631cd0ffdcf8cccd",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "network-wired-symbolic.svg",
+      "source": "devices/network-wired-symbolic.svg",
+      "upstream_sha256": "e73234eee9c3cd8d34762d350efea393bf0b26fa7c8a33390a47495d37afe4f6",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "network-wireless-disabled-symbolic.svg",
+      "source": "status/network-wireless-disabled-symbolic.svg",
+      "upstream_sha256": "db9404f34b5eece58309839caf182d42949a0de739446daa352bd2ba41190a33",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "network-wireless-offline-symbolic.svg",
+      "source": "status/network-wireless-offline-symbolic.svg",
+      "upstream_sha256": "6ba12c6b4b5fec8df3b5e6771c108eb7ef080561ab5fc2f5206b2b35f9e498bb",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "network-wireless-symbolic.svg",
+      "source": "devices/network-wireless-symbolic.svg",
+      "upstream_sha256": "818f6738b6c21c6c09350a888dc73274e2411b221b70d5bfa11d9a45cc94d166",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "notifications-symbolic.svg",
+      "source": "legacy/preferences-system-notifications-symbolic.svg",
+      "upstream_sha256": "af69554ce518641970662f360384428c448eacf4632ac02aa968a74424d387bb",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "notifications-disabled-symbolic.svg",
+      "source": "status/notifications-disabled-symbolic.svg",
+      "upstream_sha256": "6bfe1c3607b99277c372df7c0dacb9cb934d83309dbe8b46eeaa37f27fcc617d",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "system-lock-screen-symbolic.svg",
+      "source": "status/system-lock-screen-symbolic.svg",
+      "upstream_sha256": "1ae63c45551ac54158a0d5a8131feeb56f1055f9099dd2fb7a60cd8630ec7bae",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "system-log-out-symbolic.svg",
+      "source": "actions/system-log-out-symbolic.svg",
+      "upstream_sha256": "69565e1980553660344047af0261a38485bf3e23d4f919def1d38afa863e2926",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "system-reboot-symbolic.svg",
+      "source": "actions/system-reboot-symbolic.svg",
+      "upstream_sha256": "96d92eab20846ac99549065f3c0bde461232fdd0a51b546ba682ddcb7e122986",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "system-shutdown-symbolic.svg",
+      "source": "actions/system-shutdown-symbolic.svg",
+      "upstream_sha256": "f486625bee93179b337afe78325c76268b479588898a17002f9604814ebbe65f",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "tv-symbolic.svg",
+      "source": "devices/tv-symbolic.svg",
+      "upstream_sha256": "edbcdcbca98efa81f57cdfda0ce01a03c324e27e1d224f82a3b640a5443cbe68",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "video-display-symbolic.svg",
+      "source": "devices/video-display-symbolic.svg",
+      "upstream_sha256": "edbcdcbca98efa81f57cdfda0ce01a03c324e27e1d224f82a3b640a5443cbe68",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "view-more-symbolic.svg",
+      "source": "actions/view-more-symbolic.svg",
+      "upstream_sha256": "893d9632d431965c9c3a8e495dba47a0be62bc374f3ec8e11875016b14420be1",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "view-refresh-symbolic.svg",
+      "source": "actions/view-refresh-symbolic.svg",
+      "upstream": "https://gitlab.gnome.org/GNOME/adwaita-icon-theme/-/tree/51.0",
+      "package": "adwaita-icon-theme 51.0-1",
+      "upstream_sha256": "8ba496c8471418a4ada66942b8713af9477fc04af399821046f902260ae92ba0",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "weather-clear-night-symbolic.svg",
+      "source": "status/weather-clear-night-symbolic.svg",
+      "upstream_sha256": "2d99d24310ef681cf024738366fccbd9368bec78da30368bdf0e78210a2f8e08",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    },
+    {
+      "file": "website-symbolic.svg",
+      "source": "Original geometric artwork created for Vela, 2026-10-04",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "file": "window-new-symbolic.svg",
+      "source": "ui/window-new-symbolic.svg",
+      "upstream_sha256": "520ff24efa2150937f0748c503b4984fa4deedb94e9ced48aef96e11f2d582ad",
+      "license": "LGPL-3.0-only",
+      "modifications": "Foreground recolored for dark/light shell backgrounds."
+    }
+  ]
+}

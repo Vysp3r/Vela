@@ -1,0 +1,24 @@
+{
+  "qml": [
+    "tests/tst_accessibility.qml",
+    "tests/tst_app_launch.qml",
+    "tests/tst_appearance_keyboard.qml",
+    "tests/tst_battery_page.qml",
+    "tests/tst_capture_page.qml",
+    "tests/tst_keyboard_navigation.qml",
+    "tests/tst_particle_wallpaper.qml",
+    "tests/tst_power.qml",
+    "tests/tst_sddm.qml",
+    "tests/tst_search_providers.qml",
+    "tests/tst_search_results.qml",
+    "tests/tst_settings_destinations.qml",
+    "tests/tst_status_button.qml",
+    "tests/tst_ui_state.qml",
+    "tests/tst_wallpaper_image.qml"
+  ],
+  "lua": [
+    "tests/desktop-config.lua",
+    "tests/window-placement.lua",
+    "tests/workspace-cycle.lua"
+  ]
+}

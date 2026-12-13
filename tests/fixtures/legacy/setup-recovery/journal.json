@@ -1,0 +1,21 @@
+{
+  "key": "permissions",
+  "entries": [
+    {
+      "path": "/vela-legacy-fixture/config/xdg-desktop-portal/hyprland-portals.conf",
+      "before": "absent",
+      "target": null,
+      "mode": 384,
+      "after": "cf982761c4272cfdf67491fddd246149ffce612892ebb09c34e55dc842fd088d"
+    }
+  ],
+  "commands": [],
+  "watches": {
+    "/vela-legacy-fixture/config/xdg-desktop-portal/hyprland-portals.conf": "absent"
+  },
+  "phase": "applied",
+  "applied": [
+    0
+  ],
+  "commandDone": []
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "file": "launcher/AppTile.qml",
+    "kind": "Warning",
+    "message": "Member \"appId\" not found on type \"QObject\" [missing-property]",
+    "source": "DropArea { id: dropTarget; anchors.fill: parent; keys: [\"vela-pinned-app\"]; onDropped: drop => { root.preferences.move(drop.source.appId, root.entry.id); drop.acceptProposedAction(); } }"
+  },
+  {
+    "file": "launcher/LauncherWindow.qml",
+    "kind": "Warning",
+    "message": "Warnings occurred while importing module \"Quickshell.Hyprland\": [import]",
+    "source": "import Quickshell.Hyprland"
+  },
+  {
+    "file": "launcher/LauncherWindow.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "launcher/LauncherWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "screen: Quickshell.screens.find(item => Hyprland.focusedMonitor && item.name === Hyprland.focusedMonitor.name)"
+  },
+  {
+    "file": "launcher/LauncherWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "screen: Quickshell.screens.find(item => Hyprland.focusedMonitor && item.name === Hyprland.focusedMonitor.name)"
+  },
+  {
+    "file": "launcher/LauncherWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "const request = AppLaunch.request([entry.id + \".desktop\"], Hyprland.usingLua);"
+  },
+  {
+    "file": "launcher/LauncherWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "Hyprland.dispatch(request);"
+  },
+  {
+    "file": "notifications/NotificationWindow.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "notifications/NotificationWindow.qml",
+    "kind": "Warning",
+    "message": "Member \"width\" not found on type \"QuickshellScreenInfo\" [missing-property]",
+    "source": "implicitWidth: Math.min(theme.notificationWidth + 2 * theme.section, screen ? screen.width : theme.notificationWidth + 2 * theme.section)"
+  },
+  {
+    "file": "notifications/ReloadNotice.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "notifications/ReloadNotice.qml",
+    "kind": "Warning",
+    "message": "Could not find property \"top\". [missing-property]",
+    "source": "margins { top: 25; left: 25 }"
+  },
+  {
+    "file": "notifications/ReloadNotice.qml",
+    "kind": "Warning",
+    "message": "Could not find property \"left\". [missing-property]",
+    "source": "margins { top: 25; left: 25 }"
+  },
+  {
+    "file": "notifications/ReloadNotice.qml",
+    "kind": "Warning",
+    "message": "Member \"width\" not found on type \"QuickshellScreenInfo\" [missing-property]",
+    "source": "implicitWidth: Math.min(480, (screen ? screen.width : 530) - 50)"
+  },
+  {
+    "file": "osd/BatteryOsd.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/BrightnessOsd.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/CaptureOsd.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/DisplayIdentifyOsd.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/DisplayIdentifyOsd.qml",
+    "kind": "Warning",
+    "message": "Could not find property \"top\". [missing-property]",
+    "source": "margins.top: root.theme.section * 2"
+  },
+  {
+    "file": "osd/DisplayIdentifyOsd.qml",
+    "kind": "Warning",
+    "message": "Member \"width\" not found on type \"QuickshellScreenInfo\" [missing-property]",
+    "source": "implicitWidth: Math.min(360 * root.theme.uiScale, screen.width - root.theme.section * 2)"
+  },
+  {
+    "file": "osd/ScreenshotToolbarWindow.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/ScreenshotToolbarWindow.qml",
+    "kind": "Warning",
+    "message": "Could not find property \"bottom\". [missing-property]",
+    "source": "margins.bottom: theme.section"
+  },
+  {
+    "file": "osd/ScreenshotToolbarWindow.qml",
+    "kind": "Warning",
+    "message": "Member \"width\" not found on type \"QuickshellScreenInfo\" [missing-property]",
+    "source": "implicitWidth: Math.min(640 * theme.uiScale, (screen ? screen.width : 640) - theme.normal * 2)"
+  },
+  {
+    "file": "osd/ScreenshotToolbarWindow.qml",
+    "kind": "Warning",
+    "message": "Member \"height\" not found on type \"QuickshellScreenInfo\" [missing-property]",
+    "source": "screen ? screen.height - 2 * theme.section : 560 * theme.uiScale)"
+  },
+  {
+    "file": "osd/VolumeOsd.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Warnings occurred while importing module \"Quickshell.Hyprland\": [import]",
+    "source": "import Quickshell.Hyprland"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "monitors: Hyprland.monitors.values"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "windows: Hyprland.toplevels.values"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "onTriggered: { Hyprland.refreshMonitors(); Hyprland.refreshToplevels(); }"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "onTriggered: { Hyprland.refreshMonitors(); Hyprland.refreshToplevels(); }"
+  },
+  {
+    "file": "osd/WallpaperWindow.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "target: Hyprland"
+  },
+  {
+    "file": "osd/WorkspaceOsd.qml",
+    "kind": "Warning",
+    "message": "Type PanelWindow is not creatable. [uncreatable-type]",
+    "source": "PanelWindow {"
+  },
+  {
+    "file": "services/BluetoothService.qml",
+    "kind": "Warning",
+    "message": "Type \"BluetoothAdapter\" of property \"defaultAdapter\" not found. This is likely due to a missing dependency entry or a type not being exposed declaratively. [unresolved-type]",
+    "source": "readonly property var adapter: Bluetooth.defaultAdapter"
+  },
+  {
+    "file": "services/MediaService.qml",
+    "kind": "Warning",
+    "message": "Member \"values\" not found on type \"UntypedObjectModel\" [missing-property]",
+    "source": "property var players: Mpris.players.values"
+  },
+  {
+    "file": "services/PopupMonitor.qml",
+    "kind": "Warning",
+    "message": "Warnings occurred while importing module \"Quickshell.Hyprland\": [import]",
+    "source": "import Quickshell.Hyprland"
+  },
+  {
+    "file": "services/PopupMonitor.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "|| Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name)"
+  },
+  {
+    "file": "services/PopupMonitor.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "|| Quickshell.screens.find(s => Hyprland.focusedMonitor && s.name === Hyprland.focusedMonitor.name)"
+  },
+  {
+    "file": "services/PopupMonitor.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "function select() { selectedName = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : \"\"; }"
+  },
+  {
+    "file": "services/PopupMonitor.qml",
+    "kind": "Warning",
+    "message": "Unqualified access [unqualified]",
+    "source": "function select() { selectedName = Hyprland.focusedMonitor ? Hyprland.focusedMonitor.name : \"\"; }"
+  },
+  {
+    "file": "services/PowerService.qml",
+    "kind": "Warning",
+    "message": "Member \"values\" not found on type \"UntypedObjectModel\" [missing-property]",
+    "source": "readonly property var devices: UPower.devices.values.filter(device => device.ready && device.isPresent && (device.isLaptopBattery || device.type === UPowerDeviceType.Ups))"
+  },
+  {
+    "file": "services/ProcessSupervisor.qml",
+    "kind": "Warning",
+    "message": "Cannot assign binding of type QVariantMap to QVariantHash [incompatible-type]",
+    "source": "environment: {\"LC_ALL\": \"C\"}"
+  },
+  {
+    "file": "services/WindowService.qml",
+    "kind": "Warning",
+    "message": "Warnings occurred while importing module \"Quickshell.Hyprland\": [import]",
+    "source": "import Quickshell.Hyprland"
+  }
+]

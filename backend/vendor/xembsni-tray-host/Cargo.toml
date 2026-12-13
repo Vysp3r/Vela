@@ -1,0 +1,23 @@
+[package]
+name = "xembsni-tray-host"
+description = "X11 system-tray selection owner and XEMBED host for xembsni."
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jmylchreest/xembsni"
+authors = ["John Mylchreest <jmylchreest@gmail.com>"]
+
+[dependencies]
+thiserror = "2"
+tracing = "0.1"
+x11rb = { version = "0.13", features = ["composite", "damage", "xfixes", "xtest", "shape"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+xembsni-bridge = { git = "https://github.com/jmylchreest/xembsni", rev = "7de94a2afdc8bed78afd448b4dbe49076de3b98a" }
+anyhow = "1"
+
+[lints.rust]
+unsafe_code = "forbid"

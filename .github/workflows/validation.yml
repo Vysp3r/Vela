@@ -1,0 +1,106 @@
+name: Validation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base
+      # Reap orphaned children so the supervisor fixtures can verify cleanup.
+      options: --init
+    timeout-minutes: 75
+    steps:
+      - name: Install checkout prerequisites
+        run: pacman -Syu --needed --noconfirm git
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Validate and build split packages
+        env:
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
+        run: bash packaging/ci/build.sh
+      - name: Retain validation results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: validation-logs
+          path: |
+            build-validation/build.log
+            build-validation/full/*.log
+            build-validation/full/results.json
+      - name: Retain validated release assets
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-packages
+          path: build-artifacts/
+          if-no-files-found: error
+
+  release-draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: arch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    concurrency: vela-release-${{ github.ref }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.ref_name }}
+    steps:
+      - name: Download validated release assets
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name native-packages --dir release-assets
+      - name: Attach assets to the release draft
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(*.pkg.tar.zst)
+          if (( ${#packages[@]} != 5 )); then
+            echo 'Expected five validated split packages.' >&2
+            exit 1
+          fi
+          sha256sum -- "${packages[@]}" | diff -u <(LC_ALL=C sort SHA256SUMS) <(LC_ALL=C sort)
+          assets=("${packages[@]}" SHA256SUMS PKGBUILD SRCINFO "vela-${RELEASE_TAG#v}.tar.gz")
+          for asset in "${assets[@]}"; do test -s "$asset"; done
+
+          release=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -c --arg tag "$RELEASE_TAG" '[.[][] | select(.tag_name == $tag)] |
+              if length > 1 then error("Multiple releases for tag") else .[0] end')
+          if [[ $release == null ]]; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --draft --title "$RELEASE_TAG" --generate-notes "${assets[@]}"
+            exit
+          fi
+          if ! jq -e '.draft == true' <<< "$release" >/dev/null; then
+            echo "Release $RELEASE_TAG has already been published." >&2
+            exit 1
+          fi
+
+          missing=()
+          for asset in "${assets[@]}"; do
+            existing=$(jq -c --arg name "$asset" '.assets[] | select(.name == $name)' <<< "$release")
+            if [[ -z $existing ]]; then
+              missing+=("$asset")
+              continue
+            fi
+            checksum=$(sha256sum -- "$asset")
+            if ! jq -e --arg digest "sha256:${checksum%% *}" '.digest == $digest' <<< "$existing" >/dev/null; then
+              echo "The draft already contains different bytes for $asset." >&2
+              exit 1
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "${missing[@]}"
+          fi
+          jq -r .html_url <<< "$release"
