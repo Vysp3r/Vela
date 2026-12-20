@@ -91,11 +91,17 @@ ShellRoot {
             Backend.receive(JSON.stringify(Object.assign({v:1, type:type, subsystem:subsystem}, extra || {})));
         }
         function test_healthAndRedaction() {
+            Backend.monitor.recordDiagnostic("/SECRET/vela-backend: error while loading shared libraries: libexample.so.3: cannot open shared object file");
+            verify(Backend.error.includes("libexample.so.3"));
+            verify(Backend.error.includes(Backend.recoveryHint));
+            verify(!Backend.diagnosticSummary.includes("SECRET"));
+            compare(Backend.loaderLibrary("error: /SECRET/libexample.so.3"), "");
             compare(report().backend, "Inactive");
             compare(status("network"), "Inactive");
             Backend.acquire("network");
             compare(status("network"), "Reconnecting");
             frame("ready", "backend", {build:{version:"test", secret:"SECRET"}});
+            compare(Backend.missingLibrary, "");
             compare(status("network"), "Starting");
             frame("ready", "network");
             compare(status("network"), "Available");

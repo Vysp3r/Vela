@@ -83,17 +83,22 @@ Scope {
     Process {
         id: storage
         command: [Quickshell.shellPath(".local/bin/vela-backend"), "preferences", Quickshell.shellPath(".")]
+        environment: Backend.loaderEnvironment
         running: true
+        stderr: SplitParser { onRead: data => {
+            const library = Backend.loaderLibrary(data);
+            if (library) root.error = Backend.startupError(library);
+        } }
         onRunningChanged: if (!running) Qt.callLater(() => {
             if (!root.storagePath && !root.error)
-                root.error = "Preferences startup unavailable. Rebuild or repair Vela’s backend.";
+                root.error = Backend.startupError("");
         })
         stdout: StdioCollector { onStreamFinished: {
             try {
                 const result = JSON.parse(text);
                 if (result.path) root.storagePath = result.path;
                 else root.error = result.error || "Preferences unavailable";
-            } catch (e) { root.error = "Preferences storage unavailable"; }
+            } catch (e) { if (!root.error) root.error = Backend.startupError(""); }
         } }
     }
     function privateSettings() {

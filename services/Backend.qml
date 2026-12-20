@@ -14,8 +14,18 @@ QtObject {
     property bool connectedBefore: false
     readonly property bool packaged: Quickshell.shellPath("").replace(/\/$/, "") === "/usr/share/quickshell/vela"
     readonly property string recoveryHint: packaged
-        ? "Check or reinstall the Vela package, then retry."
+        ? "Update Vela and system packages together, then restart Vela."
         : "Run scripts/vela-tools build-backend from the Vela checkout, then retry."
+    readonly property var loaderEnvironment: ({"LC_ALL": "C"})
+    property string missingLibrary: ""
+    function loaderLibrary(line) {
+        // Keep only the SONAME. stderr may include private paths or payloads.
+        const match = /: error while loading shared libraries: (lib[A-Za-z0-9_+.-]{1,96}\.so(?:\.\d+)*):/.exec(line);
+        return match ? match[1] : "";
+    }
+    function startupError(library) {
+        return "Vela backend unavailable. " + (library ? "Cannot load " + library + ". " : "") + recoveryHint;
+    }
     readonly property string diagnosticSummary: JSON.stringify({
         application: "Vela", backend: !Object.keys(subscribers).length ? "Inactive" : ready ? "Connected" : "Reconnecting", protocol: 1,
         build: build,
@@ -30,7 +40,7 @@ QtObject {
     property var errors: ({})
     property var pending: ({})
     property double nextId: 0
-    readonly property string error: ready ? "" : "Vela backend unavailable. " + recoveryHint
+    readonly property string error: ready ? "" : startupError(missingLibrary)
     onSubscribersChanged: {
         if (Object.keys(subscribers).length === 0) {
             connectedBefore = false;
@@ -99,6 +109,7 @@ QtObject {
             for (const key of ["version", "compiler", "profile", "source_sha256"])
                 if (typeof identity[key] === "string" && identity[key].length <= 200) safe[key] = identity[key];
             build = safe;
+            missingLibrary = "";
             if (connectedBefore) reconnects = Math.min(1000000, reconnects + 1);
             connectedBefore = true;
             ready = true; handshake.stop();
@@ -136,5 +147,9 @@ QtObject {
         onRecovered: root.handshake.start()
         onUnavailable: root.failed()
         onLine: data => root.receive(data)
+        onDiagnosticLine: data => {
+            const library = root.loaderLibrary(data);
+            if (library && !root.ready) root.missingLibrary = library;
+        }
     }
 }

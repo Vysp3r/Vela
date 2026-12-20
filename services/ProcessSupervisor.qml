@@ -15,6 +15,7 @@ QtObject {
     property var diagnostics: []
     readonly property string status: !enabled ? "disabled" : error ? "reconnecting" : running ? "running" : "starting"
     function recordDiagnostic(data) {
+        diagnosticLine(data);
         const level = /(?:^|\s)(?:ERROR|FATAL|error:|fatal:)(?:\s|$)/.test(data) ? "error"
                     : /(?:^|\s)(?:WARN|WARNING|warning:)(?:\s|$)/.test(data) ? "warning" : "info";
         const rows = diagnostics.slice();
@@ -38,6 +39,7 @@ QtObject {
     property bool active: false
     property bool destroying: false
     signal line(string data)
+    signal diagnosticLine(string data)
     signal recovered()
     signal unavailable()
     function write(data) { if (child.running) child.write(data); }

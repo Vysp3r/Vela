@@ -90,8 +90,15 @@ Scope {
     Process {
         id: worker
         command: root.backendCommand
+        environment: Backend.loaderEnvironment
+        property string missingLibrary: ""
+        stderr: SplitParser { onRead: data => {
+            const library = Backend.loaderLibrary(data);
+            if (library) worker.missingLibrary = library;
+        } }
         stdinEnabled: true
         onStarted: {
+            missingLibrary = "";
             root.timedOut = false;
             deadline.restart();
             write(JSON.stringify(root.request) + "\n");
@@ -101,6 +108,7 @@ Scope {
             deadline.stop();
             if (root.timedOut) return;
             try {
+                if (!output.text.trim()) throw new Error(Backend.startupError(missingLibrary));
                 const value = JSON.parse(output.text);
                 if (code !== 0 || value.error) throw new Error(value.error || "Wallpaper settings unavailable.");
                 if (root.request.action === "save") {
