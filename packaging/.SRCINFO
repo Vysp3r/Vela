@@ -1,7 +1,7 @@
 pkgbase = vela
 	pkgdesc = Quickshell desktop shell for Hyprland with guided user setup
 	pkgver = 0.1.19
-	pkgrel = 1
+	pkgrel = 3
 	arch = x86_64
 	license = GPL-3.0-or-later
 	checkdepends = lua
@@ -32,8 +32,13 @@ pkgbase = vela
 	depends = pipewire-pulse
 	depends = wireplumber
 	depends = libpulse
-	depends = libdrm
-	depends = libdisplay-info>=0.3
+	depends = glibc
+	depends = libgcc
+	depends = libgcc_s.so
+	depends = libpulse.so
+	depends = libgio-2.0.so
+	depends = libglib-2.0.so
+	depends = libgobject-2.0.so
 	depends = networkmanager
 	depends = bluez
 	depends = bluez-utils
@@ -55,7 +60,7 @@ pkgbase = vela
 	depends = hyprpicker
 	depends = wl-clipboard
 	source = vela-0.1.19.tar.gz
-	sha256sums = 81434cf75c11f5d435827ae4291ced1c45e2f30b2f1a466cfa35f0c5124460fc
+	sha256sums = 0e1bc85310d35e29e29d80b25a56e998c7533d7a8df1e4f19d2fa9f4a07ca05a
 
 pkgname = vela
 	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup
@@ -85,28 +90,28 @@ pkgname = vela
 pkgname = vela-sddm-config
 	pkgdesc = Optional SDDM theme and reviewed login configuration for Vela
 	arch = any
-	depends = vela=0.1.19-1
+	depends = vela=0.1.19-3
 	depends = sddm
 	depends = gnome-keyring
 
 pkgname = vela-hyprlock-config
 	pkgdesc = Optional Hyprlock appearance template for Vela
 	arch = any
-	depends = vela=0.1.19-1
+	depends = vela=0.1.19-3
 	depends = hyprlock
 
 pkgname = vela-hypridle-config
 	pkgdesc = Optional Hypridle locking and idle defaults for Vela
 	arch = any
-	depends = vela=0.1.19-1
-	depends = vela-hyprlock-config=0.1.19-1
+	depends = vela=0.1.19-3
+	depends = vela-hyprlock-config=0.1.19-3
 	depends = hypridle
 
 pkgname = vela-desktop
 	pkgdesc = Recommended Vela desktop integrations (activation remains explicit)
 	arch = any
-	depends = vela=0.1.19-1
-	depends = vela-sddm-config=0.1.19-1
-	depends = vela-hyprlock-config=0.1.19-1
-	depends = vela-hypridle-config=0.1.19-1
+	depends = vela=0.1.19-3
+	depends = vela-sddm-config=0.1.19-3
+	depends = vela-hyprlock-config=0.1.19-3
+	depends = vela-hypridle-config=0.1.19-3
 	depends = hyprsunset

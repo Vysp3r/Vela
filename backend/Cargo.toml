@@ -23,7 +23,6 @@ rustix = { version = "1", features = ["event", "fs", "process", "rand", "stdio",
 tempfile = "3.27.0"
 sha2 = "0.11.0"
 drm = "0.15.0"
-libdisplay-info = { version = "0.3.0", features = ["v0_3"] }
 gio = "0.22.10"
 
 [profile.release]

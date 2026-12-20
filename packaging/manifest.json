@@ -1,6 +1,7 @@
 {
   "version": 1,
   "source": [
+    ".github/FUNDING.yml",
     ".github/ISSUE_TEMPLATE/bug.yml",
     ".github/workflows/validation.yml",
     ".gitignore",

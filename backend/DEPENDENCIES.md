@@ -1,6 +1,6 @@
 # Locked third-party dependencies
 
-Inventory refreshed from both locked Cargo graphs on 2026-12-12.
+Inventory refreshed from both locked Cargo graphs on 2026-12-20.
 Vela uses GPL-3.0-or-later. Upstream license expressions are listed below;
 see [dependency review](../docs/dependency-review.md).
 The backend and tools lockfiles pin versions and registry checksums. Build scripts do not install system packages.
@@ -8,9 +8,9 @@ The backend and tools lockfiles pin versions and registry checksums. Build scrip
 Backend dependencies include Tokio (single-thread async runtime), zbus (async D-Bus), serde/serde_json
 (versioned JSON), futures-util (stream combinators), rustix
 (safe descriptors, timerfd, inotify and clocks), libpulse-binding (supported PulseAudio client API).
-Additional direct dependencies: drm (safe cached connector/property queries),
-libdisplay-info with the v0_3 API (EDID capabilities; requires system libdisplay-info >=0.3),
-sha2 (EDID identities), tempfile (private owned files), gio (capture URI and timestamp handling).
+Additional direct dependencies: drm (kernel connector/property queries via ioctls),
+sha2 (EDID identities), tempfile (private owned files), gio (GSettings, toolkit
+configuration, capture URI and timestamp handling).
 Unsafe FFI remains inside upstream bindings; Vela continues to forbid unsafe code.
 libpulse-binding uses one library mainloop thread and links libpulse.
 The maintenance tools use Clap for commands, tar/flate2 for package sources,
@@ -108,9 +108,6 @@ All third-party crates resolved by either lockfile, including build and target-s
 | lazy_static | 1.5.0 | MIT OR Apache-2.0 |
 | libc | 0.2.189 | MIT OR Apache-2.0 |
 | libc | 0.2.191 | MIT OR Apache-2.0 |
-| libdisplay-info | 0.3.0 | MIT |
-| libdisplay-info-derive | 0.1.1 | MIT |
-| libdisplay-info-sys | 0.3.0 | MIT |
 | libpulse-binding | 2.30.1 | MIT OR Apache-2.0 |
 | libpulse-sys | 1.23.0 | MIT OR Apache-2.0 |
 | linux-raw-sys | 0.9.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
@@ -143,7 +140,6 @@ All third-party crates resolved by either lockfile, including build and target-s
 | rustix | 1.1.5 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | rustversion | 1.0.23 | MIT OR Apache-2.0 |
-| semver | 1.0.28 | MIT OR Apache-2.0 |
 | serde | 1.0.229 | MIT OR Apache-2.0 |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
@@ -163,7 +159,6 @@ All third-party crates resolved by either lockfile, including build and target-s
 | syn | 2.0.119 | MIT OR Apache-2.0 |
 | syn | 3.0.6 | MIT OR Apache-2.0 |
 | syn | 3.0.10 | MIT OR Apache-2.0 |
-| system-deps | 7.0.8 | MIT OR Apache-2.0 |
 | system-deps | 9.0.1 | MIT OR Apache-2.0 |
 | tar | 0.4.46 | MIT OR Apache-2.0 |
 | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception |
@@ -220,6 +215,7 @@ All third-party crates resolved by either lockfile, including build and target-s
 | xembsni | 0.0.1 | MIT OR Apache-2.0 |
 | xembsni-bridge | 0.0.1 | MIT OR Apache-2.0 |
 | xembsni-sni | 0.0.1 | MIT OR Apache-2.0 |
+| xembsni-tray-host | 0.0.1 | MIT OR Apache-2.0 |
 | zbus | 5.19.0 | MIT |
 | zbus_macros | 5.19.0 | MIT |
 | zbus_names | 4.3.4 | MIT |

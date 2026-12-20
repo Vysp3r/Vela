@@ -5,6 +5,7 @@ RUNTIME=$(mktemp -d /tmp/vela-capture-prefs.XXXXXX)
 trap 'rm -rf "$RUNTIME"' EXIT
 mkdir "$RUNTIME/services"
 cp "$ROOT/services/Preferences.qml" "$ROOT/services/CaptureService.qml" "$ROOT/services/PopupMonitor.qml" "$RUNTIME/services/"
+cp "$ROOT/services/Backend.qml" "$ROOT/services/ProcessSupervisor.qml" "$ROOT/services/qmldir" "$RUNTIME/services/"
 mkdir "$RUNTIME/launcher" "$RUNTIME/osd"
 cp "$ROOT/launcher/StatusButton.qml" "$ROOT/launcher/AppIcon.qml" "$ROOT/launcher/ShellToolTip.qml" "$ROOT/launcher/FadeVisibility.qml" "$RUNTIME/launcher/"
 # Offscreen Qt has no layer-shell backend. Keep the popup's controls and bindings.
@@ -21,6 +22,10 @@ export VELA_CAPTURE_FIXTURE_BACKEND
 cat > "$RUNTIME/.local/bin/vela-backend" <<'FIXTURE'
 #!/bin/sh
 if [ "$1" = preferences ]; then
+    if [ "${VELA_TEST_LOADER_FAILURE:-}" = true ]; then
+        echo '/SECRET/vela-backend: error while loading shared libraries: libexample.so.3: cannot open shared object file' >&2
+        exit 127
+    fi
     exec "$VELA_CAPTURE_FIXTURE_BACKEND" "$@"
 fi
 IFS= read -r request
@@ -39,6 +44,9 @@ chmod +x "$RUNTIME/.local/bin/vela-backend"
 unset WAYLAND_DISPLAY DISPLAY HYPRLAND_INSTANCE_SIGNATURE
 export XDG_RUNTIME_DIR="$RUNTIME" XDG_CONFIG_HOME="$RUNTIME/config" XDG_STATE_HOME="$RUNTIME/state"
 export QT_QPA_PLATFORM=offscreen QT_QPA_PLATFORMTHEME=
+VELA_TEST_LOADER_FAILURE=true timeout 5 qs -p "$RUNTIME/shell.qml" > "$RUNTIME/log" 2>&1 || { cat "$RUNTIME/log"; exit 1; }
+grep -q PREFERENCES_LOADER_PASS "$RUNTIME/log" || { cat "$RUNTIME/log"; exit 1; }
+test ! -e "$XDG_CONFIG_HOME/vela/preferences.json"
 for choice in true false; do
     for saving in true false; do
         VELA_TEST_COPY="$choice" VELA_TEST_SAVE="$saving" timeout 5 qs -p "$RUNTIME/shell.qml" > "$RUNTIME/log" 2>&1 || { cat "$RUNTIME/log"; exit 1; }

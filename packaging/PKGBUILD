@@ -2,7 +2,7 @@
 pkgbase=vela
 pkgname=('vela' 'vela-sddm-config' 'vela-hyprlock-config' 'vela-hypridle-config' 'vela-desktop')
 pkgver=0.1.19
-pkgrel=1
+pkgrel=3
 pkgdesc='Quickshell desktop shell for Hyprland with guided user setup'
 arch=('x86_64')
 license=('GPL-3.0-or-later')
@@ -10,7 +10,9 @@ depends=(
   'quickshell>=0.3.1' 'qt6-base' 'qt6-declarative' 'qt6-svg'
   'hyprland>=0.56.2' 'uwsm' 'systemd' 'util-linux' 'procps-ng'
   'bash' 'coreutils' 'tzdata' 'glib2' 'gsettings-desktop-schemas' 'polkit' 'hyprpolkitagent'
-  'pipewire' 'pipewire-pulse' 'wireplumber' 'libpulse' 'libdrm' 'libdisplay-info>=0.3'
+  'pipewire' 'pipewire-pulse' 'wireplumber' 'libpulse'
+  'glibc' 'libgcc' 'libgcc_s.so'
+  'libpulse.so' 'libgio-2.0.so' 'libglib-2.0.so' 'libgobject-2.0.so'
   'networkmanager'
   'bluez' 'bluez-utils' 'xdg-desktop-portal' 'xdg-desktop-portal-hyprland'
   'xdg-desktop-portal-gtk' 'xdg-utils' 'xdg-terminal-exec'
@@ -24,7 +26,7 @@ depends=(
 makedepends=('cargo' 'pkgconf')
 checkdepends=('lua' 'desktop-file-utils' 'cage' 'qt6-tools' 'xorg-server-xvfb' 'hyprsunset')
 source=("$pkgbase-$pkgver.tar.gz")
-sha256sums=('81434cf75c11f5d435827ae4291ced1c45e2f30b2f1a466cfa35f0c5124460fc')
+sha256sums=('0e1bc85310d35e29e29d80b25a56e998c7533d7a8df1e4f19d2fa9f4a07ca05a')
 
 prepare() {
   cd "$srcdir/vela-$pkgver"

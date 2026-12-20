@@ -21,7 +21,7 @@ It applies to the reviewed locked versions, not arbitrary future dependency upda
 
 ## Native dependencies and assets
 
-The release binaries dynamically link the distribution's libdisplay-info (MIT),
+The release binaries dynamically link the distribution's GLib and GIO,
 PulseAudio libraries (LGPL-2.1-or-later) and ordinary compiler/C runtime libraries.
 Native Quickshell integration also uses PipeWire (MIT). Shared libraries are not
 copied into the Vela payload.

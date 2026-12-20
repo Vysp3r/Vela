@@ -43,6 +43,14 @@ ShellRoot {
     Timer {
         interval: 20; running: true; repeat: true
         onTriggered: {
+            if (Quickshell.env("VELA_TEST_LOADER_FAILURE") === "true") {
+                if (!preferences.error.includes("libexample.so.3")) return;
+                if (preferences.ready || preferences.error.includes("SECRET") || !preferences.error.includes(Backend.recoveryHint))
+                    throw Error("PREFERENCES_LOADER_FAIL");
+                console.log("PREFERENCES_LOADER_PASS");
+                Qt.quit();
+                return;
+            }
             if (!preferences.ready || !capture.checked || capture.busy) return;
             if (capture.optionsExpanded) throw Error("CAPTURE_DEFAULT_EXPANDED");
             if ("captureOptionsExpanded" in preferences.privateSettings()) throw Error("CAPTURE_EXPANSION_SAVED");

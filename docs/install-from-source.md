@@ -11,7 +11,7 @@ Clone Vela and run the build commands from the checkout as a regular user.
 Install the build tools and the native headers needed to run the source generator.
 
 ```bash
-sudo pacman -Syu --needed base-devel cargo glib2 libpulse libdisplay-info
+sudo pacman -Syu --needed base-devel cargo glib2 libpulse
 package_dir="$(mktemp -d)"
 scripts/vela-tools package-source "$package_dir"
 cd "$package_dir"

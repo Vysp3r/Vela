@@ -26,6 +26,14 @@ so recording the actual checksum in Git does not change the archive it describes
 
 `prepare()` fetches locked Rust dependencies; `build()` and Rust checks use `--frozen`.
 Source-archive determinism does not establish binary or full-package reproducibility.
+The core recipe lists PulseAudio, GLib/GIO and libgcc shared objects alongside their
+provider packages. Makepkg records SONAME versions and ELF class in the binary package.
+Arch supplies libc, libm and the ELF loader through glibc without individual SONAME
+provides. CI compares each executable's direct `readelf -Wd` requirements with the
+core package's own metadata after disposable installation. Use a matching `.so`
+dependency for new native libraries. Review any provider without SONAME metadata
+explicitly. The lifecycle fixture also runs `ldd -r` with loader overrides removed
+to catch unresolved dependencies, missing symbols and a return of libdisplay-info.
 
 ## GitHub release downloads
 
@@ -124,7 +132,7 @@ Hyprland 0.56.2 or newer is required for the shared Lua desktop configuration.
 | Portals | xdg-desktop-portal, xdg-desktop-portal-hyprland, xdg-desktop-portal-gtk |
 | Screenshots / clipboard | grim, slurp, hyprpicker, wl-clipboard |
 | Local clock display | System IANA timezone database (tzdata) |
-| Display / comfort | libdrm, libdisplay-info >=0.3, brightnessctl, ddcutil, i2c-tools; lock/idle and Night Light are optional as listed above |
+| Display / comfort | brightnessctl, ddcutil, i2c-tools; lock/idle and Night Light are optional as listed above |
 
 Screen recording is delegated to external applications such as OBS; Vela has no recorder dependency.
 

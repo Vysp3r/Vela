@@ -6,6 +6,7 @@ trap 'rm -rf "$RUNTIME"' EXIT
 cp -r "$ROOT/launcher" "$ROOT/icons" "$RUNTIME/"
 mkdir "$RUNTIME/services"
 cp "$ROOT/services/WallpaperService.qml" "$RUNTIME/services/"
+cp "$ROOT/services/Backend.qml" "$ROOT/services/ProcessSupervisor.qml" "$ROOT/services/qmldir" "$RUNTIME/services/"
 sh "$ROOT/tests/fixture.sh" stage-backend "$RUNTIME"
 cp "$ROOT/ParticleWallpaper.qml" "$ROOT/Theme.qml" "$ROOT/SharedPalette.qml" "$RUNTIME/"
 sh "$ROOT/tests/fixture.sh" prepare wallpaper-image "$RUNTIME/fixture.png"

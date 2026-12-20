@@ -9,7 +9,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const SCHEMA: &str = "org.gnome.desktop.interface";
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "lowercase", deny_unknown_fields)]
 enum Request {
@@ -35,11 +34,7 @@ fn valid_theme(value: &str) -> bool {
         && !value.contains('\\')
 }
 fn settings(backend: Option<&gio::SettingsBackend>) -> Result<gio::Settings, Error> {
-    let schema = gio::SettingsSchemaSource::default()
-        .and_then(|source| source.lookup(SCHEMA, true))
-        .filter(|schema| schema.has_key("font-name") && schema.has_key("icon-theme"))
-        .ok_or("Install gsettings-desktop-schemas to change fonts and icons.")?;
-    Ok(gio::Settings::new_full(&schema, backend, None))
+    crate::appearance::interface_settings(backend, &["font-name", "icon-theme"])
 }
 fn keyfile(path: &Path) -> Option<glib::KeyFile> {
     let data = String::from_utf8(runtime::read(path).ok()?).ok()?;
