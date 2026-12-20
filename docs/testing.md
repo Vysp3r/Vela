@@ -57,12 +57,18 @@ assertion failures. Run the normal/enlarged-size fixture for shared launcher/con
 
 ```sh
 sh tests/run-ui.sh
+sh tests/run-tray-menu.sh
 sh tests/run-settings-navigation.sh
 sh tests/run-shell-smoke.sh
 sh tests/run-workspace-ui.sh
 sh tests/run-integration.sh
 scripts/vela-tools fixture backend-supervisor
 ```
+
+The tray menu fixture runs a native Qt tray exporter via `/usr/lib/qt6/bin/qml`
+with a private Quickshell watcher and headless Cage. It checks normal and enlarged
+menus at the window edge, keyboard navigation, dynamic updates and delivery of
+a nested click back to the application.
 
 The wrappers stage fixtures with mocked/disconnected host services. Screenshots are
 written under `/tmp/vela-ui-evidence`; they may be overwritten by later runs.

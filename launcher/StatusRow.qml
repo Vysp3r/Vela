@@ -1,7 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
-import Quickshell
 import Quickshell.Services.SystemTray
 
 Item {
@@ -126,7 +124,10 @@ Item {
                             Keys.onMenuPressed: openMenu()
                             activeFocusOnTab: true
                             function openMenu() {
-                                if (modelData.hasMenu) { trayMenu.open(); return; }
+                                if (modelData.hasMenu) {
+                                    if (modelData.menu) trayMenu.open();
+                                    return;
+                                }
                                 root.nativeMenuRequested(modelData, mapToGlobal(width / 2, height));
                             }
                             function activate() {
@@ -139,7 +140,9 @@ Item {
                             Keys.onReturnPressed: activate()
                             Keys.onEnterPressed: activate()
                             Keys.onSpacePressed: activate()
-                            QsMenuAnchor { id: trayMenu; menu: trayItem.modelData.menu; anchor.item: trayItem }
+                            onEnabledChanged: if (!enabled) trayMenu.close()
+                            onVisibleChanged: if (!visible) trayMenu.close()
+                            TrayMenu { id: trayMenu; objectName: "trayMenu"; theme: root.theme; handle: trayItem.modelData.menu }
                             Image {
                                 anchors.centerIn: parent
                                 width: 22
@@ -185,7 +188,7 @@ Item {
                             }
                             ShellToolTip {
                                 theme: root.theme
-                                visible: trayStrip.draggingIndex < 0 && (trayMouse.containsMouse || trayItem.activeFocus)
+                                visible: !trayMenu.visible && trayStrip.draggingIndex < 0 && (trayMouse.containsMouse || trayItem.activeFocus)
                                 text: root.trayService.menuError && root.trayService.menuErrorId === trayItem.modelData.id
                                     ? root.trayService.menuError
                                     : trayItem.modelData.title || trayItem.modelData.tooltipTitle || trayItem.modelData.id || "Background app"
