@@ -1,6 +1,9 @@
 .pragma library
 function stableId(item) {
-    const id=String(item.id || "").trim();
+    const id = String(item.id || "").replace(/^vela-xembed\/:[^/]+\//, "").trim();
+    // Native Wine SNI IDs can contain HWND and icon number. The bridge
+    // falls back to a generated XID when WM_CLASS is unavailable.
+    if (/^wine-0x[0-9a-f]+-\d+$/i.test(id) || id.startsWith("vela-xembed/") || /^xembsni-[0-9a-f]{8}$/.test(id)) return "";
     // D-Bus unique names and PID-suffixed identities are session-local.
     return !id || /^:/.test(id) || /(?:-|_)\d{3,}$/.test(id) ? "" : id;
 }

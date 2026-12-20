@@ -5,6 +5,15 @@ import "../services/TrayOrder.js" as TrayOrder
 TestCase {
     name: "TrayOrder"
 
+    function test_runtimeIdentities() {
+        for (const owner of [":1.2", ":1.3", ":2.15"]) {
+            compare(TrayOrder.stableId({id: "vela-xembed/" + owner + "/explorer.exe"}), "explorer.exe");
+            compare(TrayOrder.stableId({id: "vela-xembed/" + owner + "/xembsni-00abcdef"}), "");
+        }
+        compare(TrayOrder.stableId({id: "wine-0x11005c-1"}), "");
+        compare(TrayOrder.stableId({id: "native"}), "native");
+    }
+
     function test_moveToFront_data() {
         return [{tag: "one free slot", stored: 255}, {tag: "full history", stored: 256}];
     }

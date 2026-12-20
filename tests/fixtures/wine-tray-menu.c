@@ -2,9 +2,23 @@
 #include <windows.h>
 #include <shellapi.h>
 
+static UINT selected;
+static BOOL entered;
+
+static void report(const char *event, UINT id)
+{
+    char result[32];
+    DWORD written;
+    int length = wsprintfA(result, "%s_%u\n", event, id);
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), result, length, &written, NULL);
+}
+
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM lp)
 {
+    if (message == WM_USER + 1 && lp == WM_LBUTTONUP) report("ACTIVATE", (UINT)wp);
     if (message == WM_USER + 1 && lp == WM_RBUTTONUP) {
+        selected = (UINT)wp;
+        entered = FALSE;
         HMENU menu = CreatePopupMenu();
         POINT point;
         AppendMenuA(menu, MF_STRING, 1, "Test menu");
@@ -12,11 +26,11 @@ static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wp, LPARAM
         SetForegroundWindow(window);
         TrackPopupMenu(menu, TPM_RIGHTBUTTON, point.x, point.y, 0, window, NULL);
         DestroyMenu(menu);
+        if (entered) report("MENU", selected);
     }
     if (message == WM_ENTERIDLE && wp == MSGF_MENU) {
-        DWORD written;
-        const char result[] = "WINE_TRAY_MENU_PASS\n";
-        WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), result, sizeof(result) - 1, &written, NULL);
+        entered = TRUE;
+        EndMenu();
     }
     return DefWindowProcA(window, message, wp, lp);
 }
@@ -39,6 +53,8 @@ void mainCRTStartup(void)
     icon.uCallbackMessage = WM_USER + 1;
     icon.hIcon = LoadIconA(NULL, IDI_APPLICATION);
     lstrcpyA(icon.szTip, "Vela tray fixture");
+    Shell_NotifyIconA(NIM_ADD, &icon);
+    icon.uID = 2;
     Shell_NotifyIconA(NIM_ADD, &icon);
     while (GetMessageA(&message, NULL, 0, 0)) {
         TranslateMessage(&message);

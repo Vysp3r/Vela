@@ -1,0 +1,38 @@
+import QtQuick
+import Quickshell
+import "services"
+import Quickshell.Io
+ShellRoot {
+    id: root
+    IpcHandler {
+        target: "fixture"
+        function activate(index: int): string {
+            const item = root.items[index];
+            item.activate();
+            return item.id;
+        }
+    }
+    TrayService {
+        id: tray
+        legacyTrayEnabled: false
+        preferences: QtObject {
+            property var trayOrder: []
+            function setTrayOrder(order) { trayOrder = order; }
+        }
+    }
+    readonly property var items: tray.items
+    property bool checked: false
+    onItemsChanged: if (!checked && items.length === 2) {
+        checked = true;
+        Qt.callLater(() => {
+            const first = items[0];
+            if (first.title !== items[1].title || first.id === items[1].id) throw Error("Unexpected Wine metadata");
+            tray.move(0, 1);
+            tray.hiddenIds = ["explorer.exe"];
+            if (items.length) throw Error("Filter failed");
+            tray.hiddenIds = [];
+            if (items[1] !== first || tray.preferences.trayOrder.length) throw Error("Session order failed");
+            console.log("WATCHER_READY", items[0].id, items[1].id);
+        });
+    }
+}

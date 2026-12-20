@@ -84,8 +84,13 @@ and tray fixtures do. Never use `-displayfd` alone: probing from `:0` can replac
 a live Xwayland filesystem socket when its abstract socket is disabled, then
 remove that socket on exit. A private D-Bus session does not isolate X11 sockets.
 The mandatory entry point below retains logs and reports every required suite.
-Run the optional real Wine tray fixture with an unpacked Wine distribution, build
-headers and a selected bridge executable.
+Run the optional real Wine tray fixture with an unpacked Wine or Proton distribution,
+Quickshell and sibling bridge and backend binaries. It builds the test app with
+Wine headers and import libraries or MinGW-w64 GCC. Two icons must receive
+distinct activation callbacks and matching native menu loops. The private watcher
+starts after docking to exercise XEmbed even on Wine builds with native SNI.
+The fixture restarts the bridge, watcher and app on the same private bus and
+checks rejection of both previous identities.
 
 ```sh
 scripts/vela-tools wine-tray --wine-root /path/to/wine --bridge /path/to/vela-tray-bridge

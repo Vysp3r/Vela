@@ -145,6 +145,10 @@ impl TrayControl {
         // Wine processes ConfigureNotify through a posted window-state message.
         // A server round-trip alone does not let that client update its rectangle.
         std::thread::sleep(std::time::Duration::from_millis(50));
+        // A redock during the client processing interval invalidates this click.
+        if self.conn.query_tree(icon)?.reply()?.parent != parent {
+            return Ok(());
+        }
         let (rx, ry) = (
             position.dst_x.saturating_add(ex),
             position.dst_y.saturating_add(ey),

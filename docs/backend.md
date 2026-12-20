@@ -178,6 +178,22 @@ calls its native ContextMenu method; no shell command is constructed. See
 [Wine tray integration](https://github.com/Vysp3r/Vela/wiki/Tray-Icons). `vela-tray-bridge` is a separate Rust binary from
 the backend Cargo build, supervised by TrayService for XEmbed window ownership.
 
+The patched xembsni publisher opens a fresh session-bus connection for each
+docked icon. Its SNI Id is `vela-xembed/<unique bus owner>/<WM_CLASS instance>`.
+The title stays human-readable. The owner survives watcher re-registration and
+visibility changes, and changes on redock or bridge restart. The backend checks
+the watcher registration, unique owner, fixed path, full Id and Active status.
+A title update cannot redirect a bridged request. Native fallback still requires
+one matching Id and Title because Quickshell 0.3.1 exposes no bus address.
+Property reads and ContextMenu use the same unique owner. Activation and
+secondary activation go directly through the selected Quickshell item.
+
+TrayService hides passive bridge items while retaining their session order.
+Only unambiguous stable application names are eligible for preference storage.
+Duplicate WM_CLASS values, generated XIDs and native Wine window IDs use
+session keys. Vela forwards legacy clicks to the application, which owns the
+menu and its command handling.
+
 ## Selecting test artifacts
 
 All main-backend protocol and integration fixtures use `scripts/vela-tools backend-artifact`.

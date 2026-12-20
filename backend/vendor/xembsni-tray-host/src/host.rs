@@ -273,8 +273,15 @@ impl TrayHost {
             Ok((state, meta, image)) => {
                 info!(icon = format_args!("{icon:#010x}"), app = %meta.app_id, "embedded icon");
                 damage_to_icon.insert(state.damage, icon);
+                let mapped = state.mapped;
                 icons.insert(icon, state);
                 on_event(IconEvent::Added { meta, image });
+                if !mapped {
+                    on_event(IconEvent::VisibilityChanged {
+                        id: icon,
+                        visible: false,
+                    });
+                }
             }
             Err(err) => {
                 warn!(icon = format_args!("{icon:#010x}"), %err, "failed to embed icon");

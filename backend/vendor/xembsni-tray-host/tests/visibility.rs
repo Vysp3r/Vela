@@ -58,7 +58,7 @@ fn xembed_info_toggles_visibility() -> anyhow::Result<()> {
     let loop_thread = thread::spawn(move || host.run(|e| tx.send(e).unwrap()));
     thread::sleep(Duration::from_millis(100));
 
-    // Client icon: starts mapped.
+    // An initially hidden icon must publish Passive even before the first change.
     let (conn, screen_num) = x11rb::connect(None)?;
     let root = conn.setup().roots[screen_num].root;
     let visual = conn.setup().roots[screen_num].root_visual;
@@ -78,7 +78,7 @@ fn xembed_info_toggles_visibility() -> anyhow::Result<()> {
         visual,
         &CreateWindowAux::new().background_pixel(0x00ff_0000),
     )?;
-    set_mapped(&conn, icon, xembed_info, true);
+    set_mapped(&conn, icon, xembed_info, false);
 
     let selection = conn
         .intern_atom(false, format!("_NET_SYSTEM_TRAY_S{screen_num}").as_bytes())?
@@ -107,6 +107,10 @@ fn xembed_info_toggles_visibility() -> anyhow::Result<()> {
         }
     }
     assert!(added, "icon was never embedded");
+
+    assert_eq!(wait_visibility(&rx, icon), Some(false));
+    set_mapped(&conn, icon, xembed_info, true);
+    assert_eq!(wait_visibility(&rx, icon), Some(true));
 
     // Hide, then show, via _XEMBED_INFO.
     set_mapped(&conn, icon, xembed_info, false);
