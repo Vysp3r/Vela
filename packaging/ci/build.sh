@@ -11,6 +11,7 @@ dependencies=$(awk '
     /^pkgname = / {exit}
     $1 ~ /^(depends|makedepends|checkdepends)$/ {
         sub(/[<>=].*/, "", $3)
+        if ($3 ~ /\.so$/) next # makepkg resolves SONAMEs from the named runtime packages
         print $3
     }
 ' packaging/.SRCINFO | sort -u)

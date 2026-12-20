@@ -790,6 +790,55 @@ pub fn supervisor(root: &Path, native: bool) -> Result<()> {
     Ok(())
 }
 
+fn check_dependencies(dynamic: &str, declared: &BTreeSet<String>) -> Result<()> {
+    let mut needed = 0;
+    for line in dynamic.lines().filter(|line| line.contains("(NEEDED)")) {
+        let soname = line
+            .split_once('[')
+            .and_then(|(_, s)| s.strip_suffix(']'))
+            .ok_or_else(|| format!("Invalid readelf dependency: {line}"))?;
+        needed += 1;
+        let dependency = match soname {
+            // Arch glibc does not provide individual SONAME dependencies.
+            "libc.so.6" | "libm.so.6" | "ld-linux-x86-64.so.2" => "glibc".to_owned(),
+            _ => {
+                let (name, abi) = soname
+                    .rsplit_once(".so.")
+                    .ok_or_else(|| format!("Review unversioned dependency {soname}"))?;
+                format!("{name}.so={abi}-64")
+            }
+        };
+        if !declared.contains(&dependency) {
+            return Err(
+                format!("{soname} requires a matching package dependency: {dependency}").into(),
+            );
+        }
+    }
+    if needed == 0 {
+        return Err("No dynamic dependencies found in readelf output".into());
+    }
+    Ok(())
+}
+
+#[test]
+fn checks_actual_sonames_against_core_metadata() {
+    let dynamic =
+        "0x1 (NEEDED) Shared library: [libc.so.6]\n0x1 (NEEDED) Shared library: [libexample.so.4]";
+    for wrong in [
+        "libexample",
+        "libexample.so",
+        "libexample.so=3-64",
+        "libexample.so=4-32",
+    ] {
+        assert!(
+            check_dependencies(dynamic, &BTreeSet::from(["glibc".into(), wrong.into()])).is_err()
+        );
+    }
+    let valid = BTreeSet::from(["glibc".into(), "libexample.so=4-64".into()]);
+    check_dependencies(dynamic, &valid).unwrap();
+    assert!(check_dependencies("", &valid).is_err());
+}
+
 pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
     assert_eq!(
         archives.len(),
@@ -799,6 +848,7 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
     let mut packages = BTreeMap::new();
     let mut versions = BTreeSet::new();
     let mut external = BTreeSet::new();
+    let mut core_dependencies = BTreeSet::new();
     for archive in archives {
         let archive = archive.canonicalize()?;
         let metadata = capture(
@@ -813,6 +863,9 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
         assert!(packages.insert(name.to_owned(), archive).is_none());
         versions.insert(fields["pkgver"][0].to_owned());
         for dep in fields.get("depend").into_iter().flatten() {
+            if name == "vela" {
+                core_dependencies.insert((*dep).to_owned());
+            }
             let name = package::dependency_name(dep);
             assert!(!name.starts_with("python"), "Unexpected dependency: {dep}");
             if !package::COMPONENTS.contains(&name) {
@@ -967,6 +1020,32 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
         .map(|name| packages[*name].as_path())
         .collect();
     pacman("-U", &parts, true)?;
+    for name in ["vela-backend", "vela-tray-bridge"] {
+        let binary = root.join("usr/lib/vela").join(name);
+        let dynamic = capture(
+            Command::new("readelf")
+                .env("LC_ALL", "C")
+                .arg("-Wd")
+                .arg(&binary),
+        )?;
+        check_dependencies(&dynamic, &core_dependencies).map_err(|e| format!("{name}: {e}"))?;
+        // ldd can report missing symbols without a nonzero exit code.
+        let result = output(
+            Command::new("ldd")
+                .env("LC_ALL", "C")
+                .env_remove("LD_LIBRARY_PATH")
+                .env_remove("LD_PRELOAD")
+                .arg("-r")
+                .arg(&binary),
+        )?;
+        let linked = String::from_utf8([result.stdout, result.stderr].concat())?;
+        assert!(
+            !linked.contains("not found")
+                && !linked.contains("undefined symbol")
+                && !linked.contains("libdisplay-info.so"),
+            "Unexpected runtime dependencies for {name}:\n{linked}"
+        );
+    }
     assert!(pacman("-Qo", &[&template], true)?.contains("is owned by vela-hyprlock-config "));
     for name in package::COMPONENTS {
         assert!(pacman("-Q", &[Path::new(name)], true)?.contains(version));
