@@ -24,8 +24,11 @@ started before changing outputs. The worker rechecks the compositor session, tok
 and transaction state before restoring the last layout. Only Keep Changes writes
 the startup rules. Read-only snapshots and monitor events feed the editor.
 
-Display snapshots and transaction validation use read-only libdrm connector
-properties and libdisplay-info EDID parsing through Rust bindings. When monitor
+Display snapshots and transaction validation use read-only connector properties
+through the Rust drm crate and kernel DRM ioctls. Rust validates EDID block
+checksums and bounds before reading CTA-861
+HDR static metadata (PQ and type 1) and BT.2020 RGB colorimetry. HDR also needs
+the DRM HDR_OUTPUT_METADATA property. When monitor
 data is inaccessible, Vela treats capabilities as unknown and offers conservative
 choices while preserving current settings.
 

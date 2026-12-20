@@ -60,12 +60,34 @@ fn edid(bytes: &[u8]) -> Option<(bool, bool)> {
     {
         return None;
     }
-    let info = libdisplay_info::info::Info::parse_edid(&bytes[..size]).ok()?;
-    let hdr = info.hdr_static_metadata();
-    Some((
-        hdr.pq && hdr.type1,
-        info.supported_signal_colorimetry().bt2020_rgb,
-    ))
+    if bytes[18] != 1 {
+        return None;
+    }
+    let mut hdr = false;
+    let mut wide = false;
+    for ext in bytes[128..size].as_chunks::<128>().0 {
+        // CTA-861 revision 3+ puts data blocks before the detailed timings.
+        if ext[0] != 0x02 || ext[1] < 3 || ext[2] == 0 {
+            continue;
+        }
+        let mut blocks = ext[..127].get(4..usize::from(ext[2]))?;
+        while let Some((&header, rest)) = blocks.split_first() {
+            let (payload, next) = rest.split_at_checked(usize::from(header & 0x1f))?;
+            blocks = next;
+            if header >> 5 != 7 {
+                continue;
+            }
+            match payload {
+                // Colorimetry: BT.2020 RGB, independent of YCC support.
+                [0x05, colors, _, ..] => wide |= colors & 0x80 != 0,
+                // HDR Static Metadata: both PQ and descriptor type 1.
+                [0x06, eotfs, types, ..] => hdr |= eotfs & 4 != 0 && types & 1 != 0,
+                [] | [0x05 | 0x06, ..] => return None,
+                _ => {}
+            }
+        }
+    }
+    Some((hdr, wide))
 }
 fn capabilities(name: &str) -> Value {
     let mut result = json!({"vrr":null,"hdr":null,"wideColor":null});
@@ -258,6 +280,55 @@ pub async fn snapshot() -> Result<Value, Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn checksum(block: &mut [u8]) {
+        block[127] = 0u8.wrapping_sub(block[..127].iter().copied().fold(0, u8::wrapping_add));
+    }
+    fn monitor(collections: &[&[u8]]) -> Vec<u8> {
+        let mut bytes = vec![0; 128];
+        bytes[..8].copy_from_slice(&[0, 255, 255, 255, 255, 255, 255, 0]);
+        bytes[18] = 1;
+        bytes[19] = 4;
+        bytes[126] = collections.len() as u8;
+        checksum(&mut bytes);
+        for data in collections {
+            let mut ext = [0; 128];
+            ext[..4].copy_from_slice(&[2, 3, 4 + data.len() as u8, 0]);
+            ext[4..4 + data.len()].copy_from_slice(data);
+            checksum(&mut ext);
+            bytes.extend(ext);
+        }
+        bytes
+    }
+    #[test]
+    fn cta_capabilities() {
+        assert_eq!(edid(&monitor(&[])), Some((false, false)));
+        let pq = [0xe4, 6, 5, 1, 90];
+        let rgb = [0xe3, 5, 0x80, 0];
+        assert_eq!(edid(&monitor(&[&pq, &rgb])), Some((true, true)));
+        assert_eq!(edid(&monitor(&[&pq])), Some((true, false)));
+        assert_eq!(edid(&monitor(&[&rgb])), Some((false, true)));
+        let other = [
+            0x63, 6, 4, 1, 0xe3, 5, 0x60, 0, 0xe3, 6, 4, 0, 0xe3, 6, 8, 1,
+        ];
+        assert_eq!(edid(&monitor(&[&other])), Some((false, false)));
+    }
+    #[test]
+    fn invalid_cta_is_unknown() {
+        assert_eq!(edid(&monitor(&[&[0xe3, 6, 4]])), None);
+        assert_eq!(edid(&monitor(&[&[0xe2, 5, 0x80]])), None);
+        let mut bytes = monitor(&[&[0xe3, 6, 4, 1]]);
+        assert_eq!(edid(&bytes[..255]), None);
+        for offset in [3, 128, 255] {
+            bytes[130] = offset;
+            checksum(&mut bytes[128..]);
+            assert_eq!(edid(&bytes), None);
+        }
+        bytes[130] = 4;
+        checksum(&mut bytes[128..]);
+        assert_eq!(edid(&bytes), Some((false, false)));
+        bytes[130] = 8;
+        assert_eq!(edid(&bytes), None);
+    }
     #[test]
     fn invalid_edid() {
         assert!(edid(&[0; 128]).is_none());
