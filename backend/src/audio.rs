@@ -41,6 +41,17 @@ impl Pulse {
         let _lock = Locked::new(&mut self.mainloop);
         f(self.context.as_mut().unwrap())
     }
+
+    // A disconnect can race the debounce timer or the initial ready notification.
+    // libpulse-binding asserts on a null operation, so check under the same lock.
+    fn with_ready<T>(&mut self, f: impl FnOnce(&mut Context) -> T) -> Result<T, ()> {
+        self.with(|context| {
+            if context.get_state() != State::Ready {
+                return Err(());
+            }
+            Ok(f(context))
+        })
+    }
 }
 impl Drop for Pulse {
     fn drop(&mut self) {
@@ -126,7 +137,7 @@ async fn cards(p: &Rc<RefCell<Pulse>>) -> Result<Value, ()> {
     );
     let op = p
         .borrow_mut()
-        .with(|c| c.introspect().get_card_info_list(cb));
+        .with_ready(|c| c.introspect().get_card_info_list(cb))?;
     let _pending = pending(p, op);
     Ok(json!({"cards":receive(rx).await??}))
 }
@@ -171,13 +182,13 @@ async fn connected(out: &Output) -> Result<(), ()> {
     });
     let (tx, rx) = oneshot::channel();
     let mut tx = Some(tx);
-    let op = p.borrow_mut().with(|c| {
+    let op = p.borrow_mut().with_ready(|c| {
         c.subscribe(InterestMaskSet::CARD | InterestMaskSet::SERVER, move |ok| {
             if let Some(tx) = tx.take() {
                 let _ = tx.send(ok);
             }
         })
-    });
+    })?;
     let guard = pending(&p, op);
     if !receive(rx).await? {
         return Err(());
@@ -300,6 +311,22 @@ fn valid_profile(cards: &Value, name: &str, profile: &str) -> bool {
 #[cfg(test)]
 mod action_tests {
     use super::*;
+    #[test]
+    fn skips_operations_on_disconnected_context() {
+        let mut mainloop = Mainloop::new().unwrap();
+        let context = Context::new(&mainloop, "Vela test").unwrap();
+        mainloop.start().unwrap();
+        let mut pulse = Pulse {
+            context: Some(context),
+            mainloop,
+        };
+        assert!(
+            pulse
+                .with_ready(|_| panic!("issued a disconnected operation"))
+                .is_err()
+        );
+    }
+
     #[test]
     fn fresh_profile_validation() {
         let cards = json!([{"name":"card","active_profile":"old","profiles":{

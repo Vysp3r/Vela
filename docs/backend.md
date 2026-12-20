@@ -21,7 +21,9 @@ PipeWire volume/mute/default-device/stream bindings, MPRIS, tray and notificatio
   editor defaults and active-connection matching. No GetSecrets or recurring CLI snapshots.
 - `audio.rs` uses libpulse's asynchronous API to observe hardware profiles. Its library
   mainloop thread sleeps on card/server events. Context access and destruction stay
-  locked, callbacks wake a coalescing channel, and no lock crosses await. Volume,
+  locked, callbacks wake a coalescing channel, and no lock crosses await. Subscription
+  and card queries recheck readiness under the mainloop lock so a disconnect during
+  debounce returns to the audio reconnect loop. Volume,
   mute, stream grouping and default-device selection remain native Quickshell APIs.
   There is no `audio.routes` method, stream-move worker or restoration event.
 - `display.rs` reads Hyprland socket2. Monitor arrival, removal and config reload invalidate
@@ -35,6 +37,11 @@ PipeWire volume/mute/default-device/stream bindings, MPRIS, tray and notificatio
   string only to decode the replacement ID, never deserializes the content fields, and
   releases the message before awaiting output. No notification content is logged,
   cached, persisted or included in the protocol. Quickshell still owns notifications.
+
+Appearance and desktop style validate the GSettings schema path and required string
+keys before opening the settings object. An incompatible schema returns an operation
+error without writing settings. PulseAudio and GLib/GIO remain linked at startup,
+so their shared libraries must be installed even when their services are inactive.
 
 Optional `session`, `night_light`, `display_reads` and `brightness` extend the same executable.
 Their ownership and cancellation contracts are described below.
@@ -109,7 +116,7 @@ eight callbacks and a 30-second response deadline; it fails callbacks on transpo
 Run `scripts/vela-tools build-backend` before editing QML that depends on a changed
 protocol/executable. It runs `cargo build --locked --release`, smoke-tests the protocol,
 then atomically installs the backend in `$XDG_DATA_HOME/vela/development/<checkout-hash>`. Cargo.lock pins registry versions and
-checksums. A C linker, pkg-config, libpulse and libdisplay-info >=0.3 development files
+checksums. A C linker, pkg-config, libpulse and GLib/GIO development files
 are required. Record the actual toolchain with each validation run. No package manager is invoked. See the
 [dependency/license inventory](../backend/DEPENDENCIES.md) and [GPL-3.0-or-later license](../LICENSE.md).
 Generated binaries and Cargo target files are ignored. A network-free rebuild can use
@@ -253,8 +260,10 @@ not accumulate additional blocking jobs. Named pipes/non-regular stores are refu
 
 Screen-lock and sleep policy, backend startup and display transactions use Rust.
 Display recovery runs independently in a user systemd service. Hyprsunset, hyprctl,
-pactl, ddcutil and brightnessctl remain where needed. The backend requires
-libdisplay-info >=0.3.
+pactl, ddcutil and brightnessctl remain where needed. Vela reads CTA-861
+capabilities in Rust without linking libdisplay-info. When startup fails, the shell reports
+the missing library name from loader diagnostics and suggests a package update or checkout
+rebuild. Only the library name is retained from the diagnostic.
 
 Build and test in the development container, then explicitly select its executable:
 

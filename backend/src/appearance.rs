@@ -12,12 +12,26 @@ struct Parameters {
     light: bool,
 }
 
-fn settings(backend: Option<&gio::SettingsBackend>) -> Result<gio::Settings, &'static str> {
+pub(crate) fn interface_settings(
+    backend: Option<&gio::SettingsBackend>,
+    keys: &[&str],
+) -> Result<gio::Settings, &'static str> {
+    // GSettings requires a fixed path with new_full(..., None) and string
+    // accessors require string keys. Check before entering the native API.
     let schema = gio::SettingsSchemaSource::default()
         .and_then(|source| source.lookup(SCHEMA, true))
-        .filter(|schema| schema.has_key(KEY))
-        .ok_or("Install gsettings-desktop-schemas to report the color scheme.")?;
+        .filter(|schema| {
+            schema.path().is_some()
+                && keys
+                    .iter()
+                    .all(|key| schema.has_key(key) && schema.key(key).value_type().as_str() == "s")
+        })
+        .ok_or("Install or update gsettings-desktop-schemas to configure appearance.")?;
     Ok(gio::Settings::new_full(&schema, backend, None))
+}
+
+fn settings(backend: Option<&gio::SettingsBackend>) -> Result<gio::Settings, &'static str> {
+    interface_settings(backend, &[KEY])
 }
 
 fn apply(settings: &gio::Settings, light: bool) -> Result<Value, &'static str> {
@@ -42,6 +56,14 @@ pub async fn set(params: Value) -> Result<Value, &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rejects_missing_and_non_string_keys() {
+        let backend = gio::memory_settings_backend_new();
+        for key in ["vela-missing-key", "text-scaling-factor"] {
+            assert!(interface_settings(Some(&backend), &[KEY, key]).is_err());
+        }
+    }
 
     #[test]
     fn reports_both_schemes_without_changing_theme() {
