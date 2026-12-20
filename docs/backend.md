@@ -188,11 +188,19 @@ one matching Id and Title because Quickshell 0.3.1 exposes no bus address.
 Property reads and ContextMenu use the same unique owner. Activation and
 secondary activation go directly through the selected Quickshell item.
 
-TrayService hides passive bridge items while retaining their session order.
+The bridge publishes an icon on its first map request. TrayService hides
+subsequently passive items while retaining their session order.
 Only unambiguous stable application names are eligible for preference storage.
 Duplicate WM_CLASS values, generated XIDs and native Wine window IDs use
 session keys. Vela forwards legacy clicks to the application, which owns the
 menu and its command handling.
+
+The bridge keeps embedded windows unmapped during root handoff, including
+connection loss via XFixes 2 save sets. Only a registered container can move
+for an action. After sending absolute ConfigureNotify, the bridge observes
+program position changes on the host event loop. The previous 50 ms grace
+period is an upper bound for clients with stale position hints. Clients
+without those hints and unchanged positions proceed immediately.
 
 ## Selecting test artifacts
 

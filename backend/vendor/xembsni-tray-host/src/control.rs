@@ -5,7 +5,10 @@
 //! are delivered as synthetic `ButtonPress`/`ButtonRelease` events sent
 //! directly to the icon window after synchronizing its screen position.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
+use x11rb::properties::{WmSizeHints, WmSizeHintsSpecification};
 
 use tracing::debug;
 use x11rb::connection::Connection;
@@ -25,11 +28,48 @@ const BUTTON_SCROLL_DOWN: u8 = 5;
 const BUTTON_SCROLL_LEFT: u8 = 6;
 const BUTTON_SCROLL_RIGHT: u8 = 7;
 
+#[derive(Default)]
+pub(crate) struct Docks {
+    icons: Mutex<HashMap<IconId, Dock>>,
+    changed: Condvar,
+}
+
+struct Dock {
+    container: u32,
+    position: Option<(i32, i32)>,
+}
+
+impl Docks {
+    pub fn update(&self, conn: &RustConnection, icon: IconId, container: u32) {
+        let position = WmSizeHints::get_normal_hints(conn, icon)
+            .ok()
+            .and_then(|cookie| cookie.reply().ok().flatten())
+            .and_then(|hints| hints.position)
+            .and_then(|(source, x, y)| {
+                matches!(source, WmSizeHintsSpecification::ProgramSpecified).then_some((x, y))
+            });
+        self.icons.lock().unwrap().insert(
+            icon,
+            Dock {
+                container,
+                position,
+            },
+        );
+        self.changed.notify_all();
+    }
+
+    pub fn remove(&self, icon: IconId) {
+        self.icons.lock().unwrap().remove(&icon);
+        self.changed.notify_all();
+    }
+}
+
 /// A cheaply-cloneable handle for delivering interactions to embedded icons.
 #[derive(Clone)]
 pub struct TrayControl {
     conn: Arc<RustConnection>,
     root: u32,
+    docks: Arc<Docks>,
 }
 
 impl std::fmt::Debug for TrayControl {
@@ -40,10 +80,11 @@ impl std::fmt::Debug for TrayControl {
 
 impl TrayControl {
     /// Open a fresh connection to the same display for injecting events.
-    pub fn connect() -> Result<Self> {
+    pub(crate) fn connect(docks: Arc<Docks>) -> Result<Self> {
         let (conn, screen_num) = x11rb::connect(None)?;
         let root = conn.setup().roots[screen_num].root;
         Ok(Self {
+            docks,
             conn: Arc::new(conn),
             root,
         })
@@ -103,13 +144,14 @@ impl TrayControl {
         // embedded icon offscreen delivers X events but no tray callback.
         // Only move our embedding container, never a detached client's window.
         let parent = self.conn.query_tree(icon)?.reply()?.parent;
-        if parent == self.root
-            || parent == x11rb::NONE
-            || !self
-                .conn
-                .get_window_attributes(parent)?
-                .reply()?
-                .override_redirect
+        if self
+            .docks
+            .icons
+            .lock()
+            .unwrap()
+            .get(&icon)
+            .map(|d| d.container)
+            != Some(parent)
         {
             return Ok(());
         }
@@ -117,8 +159,8 @@ impl TrayControl {
             .configure_window(
                 parent,
                 &ConfigureWindowAux::new()
-                    .x(i32::from(rx) - i32::from(ex))
-                    .y(i32::from(ry) - i32::from(ey)),
+                    .x(i32::from(rx) - i32::from(ex) - i32::from(geo.x))
+                    .y(i32::from(ry) - i32::from(ey) - i32::from(geo.y)),
             )?
             .check()?;
         let position = self
@@ -141,11 +183,27 @@ impl TrayControl {
         self.conn
             .send_event(false, icon, EventMask::STRUCTURE_NOTIFY, configure)?
             .check()?;
-        self.conn.flush()?;
-        // Wine processes ConfigureNotify through a posted window-state message.
-        // A server round-trip alone does not let that client update its rectangle.
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        // A redock during the client processing interval invalidates this click.
+        // Wine posts a Win32 state change after ConfigureNotify. Clients
+        // that publish PPosition can signal completion through PropertyNotify.
+        // Hints are optional, so never require an acknowledgement.
+        let target = (i32::from(position.dst_x), i32::from(position.dst_y));
+        let (icons, _) = self
+            .docks
+            .changed
+            .wait_timeout_while(
+                self.docks.icons.lock().unwrap(),
+                Duration::from_millis(50),
+                |icons| {
+                    icons.get(&icon).is_some_and(|dock| {
+                        dock.container == parent && dock.position.is_some_and(|pos| pos != target)
+                    })
+                },
+            )
+            .unwrap();
+        if icons.get(&icon).map(|d| d.container) != Some(parent) {
+            return Ok(());
+        }
+        drop(icons);
         if self.conn.query_tree(icon)?.reply()?.parent != parent {
             return Ok(());
         }

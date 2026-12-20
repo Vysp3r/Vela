@@ -23,6 +23,16 @@ Vela's disposable-server runner.
 Click forwarding synchronizes the hidden container and client geometry with the
 interaction position before sending button events. Wine otherwise receives the
 X events but fails its Windows-side hit test against the offscreen rectangle.
-ConfigureNotify is followed by a 50 ms client-processing grace period; no pointer
-warp is performed. The e2e fixture checks announced, actual and event coordinates
-for activation and a context menu at a different screen position.
+The host shares the actual dock parent with TrayControl. For clients reporting
+program positions it observes WM_NORMAL_HINTS updates after ConfigureNotify,
+with a 50 ms upper bound because position updates are optional. It checks
+parent ownership again before sending input. No pointer warp is performed.
+
+Unmap before reparenting to root on shutdown. Otherwise X11 remaps the child
+as a top-level window and the window manager can withdraw it during redock.
+Use XFixes 2 save sets with root/unmap for abrupt connection loss. A client
+that leaves the container must also leave the save set.
+
+Send Added on first map. Registering an initially unmapped icon as Active
+and immediately toggling Passive then Active can leave a watcher with a
+stale initial snapshot. Subsequent hide/show cycles retain the SNI owner.

@@ -265,3 +265,60 @@ fn only_restore_the_wine_tray_we_hid() -> anyhow::Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn shutdown_never_maps_the_icon_as_a_toplevel() -> anyhow::Result<()> {
+    if !x_server_available() {
+        return Ok(());
+    }
+    use x11rb::protocol::Event;
+    use x11rb::protocol::xproto::{ChangeWindowAttributesAux, MapState};
+
+    let host = TrayHost::acquire()?;
+    let waker = host.waker()?;
+    let (tx, rx) = mpsc::channel();
+    let worker = thread::spawn(move || {
+        host.run(|event| {
+            if let IconEvent::Added { .. } = event {
+                tx.send(()).unwrap();
+            }
+        })
+    });
+    let (client, icon) = dock_icon(|conn, _, icon| {
+        conn.change_window_attributes(
+            icon,
+            &ChangeWindowAttributesAux::new().event_mask(EventMask::STRUCTURE_NOTIFY),
+        )?;
+        Ok(())
+    })?;
+    rx.recv_timeout(Duration::from_secs(5))?;
+    let tree = client.query_tree(icon)?.reply()?;
+    assert_ne!(tree.parent, tree.root);
+    assert_eq!(
+        client.get_window_attributes(icon)?.reply()?.map_state,
+        MapState::VIEWABLE
+    );
+    waker.wake()?;
+    worker.join().unwrap()?;
+    assert_eq!(client.query_tree(icon)?.reply()?.parent, tree.root);
+    assert_eq!(
+        client.get_window_attributes(icon)?.reply()?.map_state,
+        MapState::UNMAPPED
+    );
+    let xembed = client.intern_atom(false, b"_XEMBED")?.reply()?.atom;
+    let mut notified = false;
+    let mut detached = false;
+    while let Some(event) = client.poll_for_event()? {
+        match event {
+            Event::ClientMessage(msg) if msg.type_ == xembed => {
+                assert_eq!(msg.data.as_data32(), [0, 0, 0, tree.parent, 0]);
+                notified = true;
+            }
+            Event::ReparentNotify(ev) if ev.parent == tree.root => detached = true,
+            Event::MapNotify(_) if detached => panic!("icon exposed to the window manager"),
+            _ => {}
+        }
+    }
+    assert!(notified && detached);
+    Ok(())
+}
