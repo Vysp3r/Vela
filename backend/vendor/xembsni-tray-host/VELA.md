@@ -10,8 +10,10 @@ Local changes make the embedding container have empty X Shape bounding/input
 regions: Hyprland otherwise clamps its offscreen position onto a visible edge.
 The redirected child remains available for Composite pixmap capture.
 After docking, empty Wine System Tray fallback windows belonging to the same
-explorer.exe PID are unmapped, with restoration on bridge shutdown. Windows with
-mapped children are preserved. There are no compositor window-hiding rules.
+explorer.exe PID are unmapped, with restoration on bridge shutdown. Only visible
+windows with their own exact "Wine System Tray" title qualify. Already hidden
+windows and windows with mapped children are preserved. There are no compositor
+window-hiding rules.
 Retain these changes and recheck capture, input and reconnection when updating.
 
 The tests include the same revision's bridge/tests/e2e.rs, plus an empty-shape

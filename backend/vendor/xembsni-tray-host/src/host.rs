@@ -437,7 +437,9 @@ impl TrayHost {
             if window == icon
                 || pid(window) != Some(owner)
                 || self.read_app_id(window) != "explorer.exe"
-                || self.read_title(window) != "Wine System Tray"
+                // Display labels can borrow another window's title. Only the
+                // candidate's own title identifies a Wine fallback.
+                || self.window_title(window).as_deref() != Some("Wine System Tray")
             {
                 continue;
             }
@@ -454,7 +456,15 @@ impl TrayHost {
                     .and_then(|c| c.reply().ok())
                     .is_none_or(|a| a.map_state != x11rb::protocol::xproto::MapState::UNMAPPED)
             });
-            if !has_children {
+            let visible = self
+                .conn
+                .get_window_attributes(window)
+                .ok()
+                .and_then(|cookie| cookie.reply().ok())
+                .is_some_and(|attrs| {
+                    attrs.map_state == x11rb::protocol::xproto::MapState::VIEWABLE
+                });
+            if visible && !has_children {
                 if let Ok(cookie) = self.conn.unmap_window(window) {
                     if cookie.check().is_ok() {
                         hidden.push(window);
@@ -603,7 +613,8 @@ impl TrayHost {
             }
             let _ = self.conn.destroy_window(state.container);
         }
-        let _ = self.conn.flush();
+        // Finish the restore requests before dropping the X connection.
+        let _ = self.conn.sync();
     }
 
     /// Read the app's `_NET_WM_ICON` (ARGB) and return its largest image, if set.
