@@ -119,6 +119,24 @@ print('PASS: Godot menu anchors and normal dialog placement')
 
 reset()
 launchEnvironments[1234] = "VELA_LAUNCH_WORKSPACE=4\0" .. launchTime
+menu = {address='tray',pid=1234,title='',class='arbitrary-app',mapped=true,hidden=false,
+    floating=true,fullscreen=0,monitor=left,tags={},workspace=one,xwayland=true,
+    at={x=458,y=636},size={x=164,y=152}}
+windows[menu.address]=menu
+events['window.open'](menu)
+assert(menu.at.x==458 and menu.at.y==636 and menu.workspace==one
+    and #centers==0 and #timers==0 and #moves==0, 'X11 menu lost its anchor or workspace')
+launchEnvironments[1234] = nil
+menu.at={x=-164,y=636}
+events['window.open'](menu)
+assert(#centers==1 and #timers==1, 'Fully offscreen utility still needs recovery')
+menu.xwayland=false
+events['window.open'](menu)
+assert(#centers==2, 'Native floating placement must be unchanged')
+print('PASS: untitled X11 popup anchors, offscreen recovery and native placement')
+
+reset()
+launchEnvironments[1234] = "VELA_LAUNCH_WORKSPACE=4\0" .. launchTime
 menu = {address='packet-tracer-menu',pid=1234,title='',class='PacketTracer',mapped=true,hidden=false,
     floating=true,fullscreen=0,monitor=left,tags={},workspace=one,xwayland=true,
     at={x=32,y=54},size={x=248,y=308}}
