@@ -82,9 +82,12 @@ scrollable Qt Quick popup on the launcher overlay. A submenu replaces the visibl
 page while its parent stays open. Right or activation enters a submenu, Left or
 Back returns, and arrows and Home/End skip unavailable commands. Escape dismisses
 the root. Icons and toggle states come from the exporter. For application-owned
-menus, including Wine menus, the launcher captures the icon's screen position
-and closes without a fade before requesting the menu. This releases input and
-keeps the launcher layer from covering the application window.
+menus, including Wine menus, the launcher captures the screen pixel containing
+the click. Keyboard requests use the bottom center of the focused icon. The
+launcher closes without a fade before requesting the menu, releasing input
+and keeping the launcher layer from covering the application window. Moving
+the anchor even one pixel past the pointer can prevent an XWayland menu from
+receiving Escape. The application owns dismissal once the launcher closes.
 
 Settings has eight sidebar categories in `SettingsDestinations.js`, in this order:
 Connectivity, Sound, Displays, Power & Lock, Appearance, Notifications, Shortcuts

@@ -152,9 +152,11 @@ ShellRoot {
         property var items: []
         property int trayActivations: 0
         property int nativeMenus: 0
+        property point menuPosition
         function openNativeMenu(item,x,y) {
             if (!item.id || !Number.isFinite(x) || !Number.isFinite(y)) throw Error("Invalid native menu request");
             if (state.launcherOpen || launcher.visible) throw Error("Launcher still covers native tray menu");
+            menuPosition = Qt.point(x, y);
             nativeMenus++;
         }
         function move(from,to) {const next=items.slice();const item=next.splice(from,1)[0];next.splice(to,0,item);items=next;}
@@ -520,8 +522,19 @@ ShellRoot {
                     tray=root.findItem(launcher.contentItem,"trayItem0");const fixed=root.findItem(launcher.contentItem,"fixedSystemButtons"),point=fixed.mapToItem(tray,10,10),before=mock.items.map(i=>i.id).join(",");
                     keys.mousePress(tray,10,10,Qt.LeftButton);keys.mouseMove(tray,point.x,point.y,30);keys.mouseRelease(tray,point.x,point.y,Qt.LeftButton);keys.wait(20);
                     if(mock.items.map(i=>i.id).join(",")!==before || mock.trayActivations!==1)throw Error("Tray dropped into fixed system buttons");
-                    keys.mouseClick(tray,tray.width/2,tray.height/2,Qt.RightButton);
+                    const clickPosition = tray.mapToGlobal(9, 13);
+                    keys.mouseClick(tray,9,13,Qt.RightButton);
                     if(mock.nativeMenus!==1)throw Error("Native tray menu fallback broken");
+                    if (Math.hypot(mock.menuPosition.x - clickPosition.x, mock.menuPosition.y - clickPosition.y) > 1)
+                        throw Error("Native menu detached from pointer");
+                    state.launcherOpen = true;
+                    keys.wait(theme.pageDuration + 30);
+                    tray = root.findItem(launcher.contentItem, "trayItem0");
+                    tray.forceActiveFocus();
+                    const keyboardAnchor = tray.mapToGlobal(tray.width / 2, tray.height);
+                    keys.keyClick(Qt.Key_Menu);
+                    if (mock.nativeMenus !== 2 || mock.menuPosition !== keyboardAnchor)
+                        throw Error("Keyboard menu lost its icon anchor");
                     state.launcherOpen = true;
                     keys.wait(theme.pageDuration + 30);
                     mock.items=[];root.findItem(launcher.contentItem,"launcherSearch").forceActiveFocus();

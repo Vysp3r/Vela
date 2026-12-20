@@ -31,6 +31,23 @@ a manual-review message with no Retry button. The VM had no system battery, and
 the host exposed peripheral batteries only. Physical system-battery readings,
 charge limits and live lock or sleep actions remain unverified.
 
+## Tray menus on CachyOS — 2026-12-20
+
+On a disposable Hyprland 0.57.2 VM with Quickshell 0.3.2, QEMU input confirmed
+that the Qt DBusMenu fixture stayed in the launcher, received its nested action
+and dismissed on outside click. Two matching Wine icons opened distinct menus
+and received their own commands. With GE-Proton 11-19, Everything 1.4.1.1032
+requested both a File menu and a tray menu at specific X11 positions. The
+updated placement hook preserved those positions. With the search window
+hidden, Escape dismissed fresh menus opened under the pointer through both
+XEmbed and Wine's native SNI.
+
+Clicking a Wayland window while the search window was hidden could leave the
+Wine menu open through either path. After repeated bridge restarts, some
+XEmbed clients requested
+(10, 10) even when the embedded icon was correctly positioned. Retest dismissal
+and placement after redocking, with keyboard activation and on physical outputs.
+
 ## Retained features
 
 | Area | Recorded fixture coverage | Live acceptance still required |

@@ -26,7 +26,9 @@ QtObject {
         }
         menuError = "";
         menuErrorId = item.id;
-        nativeMenu.start({id: item.id, title: item.title || "", x: Math.round(x), y: Math.round(y)});
+        // Use the pixel containing the pointer. Rounding up can place the
+        // popup one pixel beyond it and prevent XWayland pointer entry.
+        nativeMenu.start({id: item.id, title: item.title || "", x: Math.floor(x), y: Math.floor(y)});
     }
     property BackendOperation nativeMenu: BackendOperation {
         subsystem: "tray_actions"

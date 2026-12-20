@@ -123,15 +123,18 @@ Item {
                             }
                             Keys.onMenuPressed: openMenu()
                             activeFocusOnTab: true
-                            function openMenu() {
+                            function openMenu(mouse) {
                                 if (modelData.hasMenu) {
                                     if (modelData.menu) trayMenu.open();
                                     return;
                                 }
-                                root.nativeMenuRequested(modelData, mapToGlobal(width / 2, height));
+                                // XWayland can route Escape once the pointer enters the popup.
+                                // Use the actual click, keeping the icon anchor for keyboard use.
+                                const position = mouse ? mapToGlobal(mouse.x, mouse.y) : mapToGlobal(width / 2, height);
+                                root.nativeMenuRequested(modelData, position);
                             }
-                            function activate() {
-                                if (modelData.onlyMenu) openMenu();
+                            function activate(mouse) {
+                                if (modelData.onlyMenu) openMenu(mouse);
                                 else modelData.activate();
                             }
                             Keys.onUpPressed: root.focusAppsRequested()
@@ -181,9 +184,9 @@ Item {
                                 onClicked: mouse => {
                                     if(completedDrag) return;
                                     trayItem.forceActiveFocus();
-                                    if (mouse.button === Qt.RightButton) trayItem.openMenu();
+                                    if (mouse.button === Qt.RightButton) trayItem.openMenu(mouse);
                                     else if(mouse.button === Qt.MiddleButton) trayItem.modelData.secondaryActivate();
-                                    else trayItem.activate();
+                                    else trayItem.activate(mouse);
                                 }
                             }
                             ShellToolTip {
