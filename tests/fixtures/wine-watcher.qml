@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "services"
+import "services/TrayOrder.js" as TrayOrder
 import Quickshell.Io
 ShellRoot {
     id: root
@@ -28,7 +29,9 @@ ShellRoot {
             const first = items[0];
             if (first.title !== items[1].title || first.id === items[1].id) throw Error("Unexpected Wine metadata");
             tray.move(0, 1);
-            tray.hiddenIds = ["explorer.exe"];
+            const application = TrayOrder.stableId(first);
+            if (!application || application !== TrayOrder.stableId(items[0])) throw Error("Expected duplicate application IDs");
+            tray.hiddenIds = [application];
             if (items.length) throw Error("Filter failed");
             tray.hiddenIds = [];
             if (items[1] !== first || tray.preferences.trayOrder.length) throw Error("Session order failed");
