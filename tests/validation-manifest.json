@@ -13,6 +13,7 @@
     "tests/tst_search_results.qml",
     "tests/tst_settings_destinations.qml",
     "tests/tst_status_button.qml",
+    "tests/tst_tray_order.qml",
     "tests/tst_ui_state.qml",
     "tests/tst_wallpaper_image.qml"
   ],
