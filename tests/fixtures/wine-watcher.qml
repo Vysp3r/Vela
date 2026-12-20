@@ -23,6 +23,10 @@ ShellRoot {
     }
     readonly property var items: tray.items
     property bool checked: false
+    readonly property string states: tray.registeredItems.map(item => item.id + "=" + item.status).join(",")
+    onStatesChanged: console.log("WATCHER_ITEMS", states)
+    onRegisteredCountChanged: if (!registeredCount) { checked = false; console.log("WATCHER_EMPTY"); }
+    readonly property int registeredCount: tray.registeredItems.length
     onItemsChanged: if (!checked && items.length === 2) {
         checked = true;
         Qt.callLater(() => {

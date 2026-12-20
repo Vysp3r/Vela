@@ -95,8 +95,12 @@ Quickshell and sibling bridge and backend binaries. It builds the test app with
 Wine headers and import libraries or MinGW-w64 GCC. Two icons must receive
 distinct activation callbacks and matching native menu loops. The private watcher
 starts after docking to exercise XEmbed even on Wine builds with native SNI.
-The fixture restarts the bridge, watcher and app on the same private bus and
-checks rejection of both previous identities.
+The app, prefix, watcher and backend stay alive through five bridge generations.
+Alternate SIGTERM and SIGKILL to exercise teardown and XFixes recovery. Each
+generation checks both callbacks, cursor anchors, actual menu item bounds,
+removal and rejection of stale identities. Xvfb has no window manager here.
+Also repeat on XWayland with the same Wine processes, checking for unexpected
+WM_STATE withdrawal on redock and comparing menu and click coordinates.
 
 ```sh
 scripts/vela-tools wine-tray --wine-root /path/to/wine --bridge /path/to/vela-tray-bridge

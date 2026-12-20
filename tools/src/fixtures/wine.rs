@@ -108,20 +108,20 @@ pub fn run(root: &Path, options: Options) -> Result<()> {
             .map_err(|error| format!("{error}\n{}", fs::read_to_string(&log).unwrap_or_default()))
         };
         let mut previous: Vec<String> = Vec::new();
-        for round in 1..=2 {
-            let host = spawn(&bridge, &[])?;
-            let app = spawn(&wine.join("bin/wine"), &[&executable])?;
-            // New Wine builds prefer SNI when a watcher is already present.
-            expect("published item", 60)?;
-            let watcher_process = spawn(Path::new("qs"), &[Path::new("-p"), &watcher])?;
+        let mut host = spawn(&bridge, &[])?;
+        let _app = spawn(&wine.join("bin/wine"), &[&executable])?;
+        expect("published item", 60)?;
+        let _watcher = spawn(Path::new("qs"), &[Path::new("-p"), &watcher])?;
+        const ROUNDS: usize = 5;
+        for round in 0..ROUNDS {
             expect("WATCHER_READY", 10)?;
-            let menu = |id: &str| {
+            let menu = |id: &str, x, y| {
                 serde_json::json!({
-                    "id": id, "title":"explorer.exe", "x":100, "y":100
+                    "id": id, "title":"explorer.exe", "x":x, "y":y
                 })
             };
             for id in &previous {
-                let result = backend.call("tray.context_menu", menu(id))?;
+                let result = backend.call("tray.context_menu", menu(id, 100, 120))?;
                 if result["ok"] != false {
                     return Err("Stale menu request succeeded".into());
                 }
@@ -137,6 +137,7 @@ pub fn run(root: &Path, options: Options) -> Result<()> {
                     .output()?;
                 let value = String::from_utf8(output.stdout)?;
                 let id = value.trim();
+                eprintln!("Generation {} icon {} ({id})", round + 1, index + 1);
                 if !id.starts_with("vela-xembed/:") || previous.iter().any(|old| old == id) {
                     return Err(format!(
                         "Unexpected Quickshell identity {value:?}: {}",
@@ -148,6 +149,9 @@ pub fn run(root: &Path, options: Options) -> Result<()> {
                 wait(10, || {
                     fs::read_to_string(&log)
                         .is_ok_and(|log| log.matches("ACTIVATE_").count() > index)
+                })
+                .map_err(|error| {
+                    format!("{error}\n{}", fs::read_to_string(&log).unwrap_or_default())
                 })?;
                 let text = fs::read_to_string(&log)?;
                 let callback = text
@@ -159,18 +163,31 @@ pub fn run(root: &Path, options: Options) -> Result<()> {
                 if !matches!(callback.as_str(), "1" | "2") || callbacks.contains(&callback) {
                     return Err("Duplicate or unexpected Wine activation".into());
                 }
-                let response = backend.call("tray.context_menu", menu(id))?;
+                let x = 100 + round * 37 + index * 11;
+                let y = 120 + round * 23 + index * 17;
+                let response = backend.call("tray.context_menu", menu(id, x, y))?;
                 if response["ok"] != true {
                     return Err(format!("Menu failed: {response}").into());
                 }
                 expect(&format!("MENU_{callback}"), 10)?;
+                expect(&format!("X_{x}\nY_{y}\n"), 1)?;
                 callbacks.push(callback);
             }
-            if round == 1 {
-                drop(watcher_process);
-                drop(app);
-                drop(host);
-                output.set_len(0)?;
+            output.set_len(0)?;
+            if round % 2 == 0 {
+                status(
+                    Command::new("kill")
+                        .arg("-TERM")
+                        .arg(host.0.id().to_string()),
+                )?;
+            } else {
+                host.0.kill()?;
+            }
+            expect("WATCHER_EMPTY", 10)?;
+            wait(10, || matches!(host.0.try_wait(), Ok(Some(_))))?;
+            output.set_len(0)?;
+            if round + 1 < ROUNDS {
+                host = spawn(&bridge, &[])?;
             }
         }
         backend.close()?;
