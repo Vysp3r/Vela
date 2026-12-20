@@ -64,6 +64,15 @@ order changed. A bottom-right request at (1275, 794) fit the 164 × 152 menu
 at (1116, 648). Reused container IDs worked. The isolated X11 test also
 checks XEmbed notification, visibility and absence of root remapping.
 
+The packaged binaries also passed the nine requests. On a second virtual
+output at 2× beside a 1× output, the launcher opened a fixture menu at the
+click (1577, 480) and QEMU input selected the correct command. Removing the
+output caused Wine to clear XEMBED_MAPPED for the icon left there. Moving
+the container after withdrawal did not restore Wine's cached rectangle.
+Reconnecting the output restored the icon. Using it on the remaining output
+before disconnecting kept it visible. Respect the client's visibility flag
+and report offscreen tray withdrawal to Wine. Physical hotplug remains untested.
+
 Proton Experimental 11.0 (20261209) on Xvfb lost activation after the first
 restart on both the original and updated bridges. Wine mapped both buttons
 correctly, then dropped WM_LBUTTONDOWN and WM_LBUTTONUP. The redocked window
@@ -93,7 +102,7 @@ handling to Wine with a TrackPopupMenu reproducer.
 Source review of [Plasma](https://github.com/KDE/plasma-workspace/blob/master/xembed-sni-proxy/sniproxy.cpp)
 found pointer warping on Wayland. [GNOME AppIndicator](https://github.com/ubuntu/gnome-shell-extension-appindicator/blob/master/indicatorStatusIcon.js)
 toggles a shell menu on secondary click. Neither establishes reliable dismissal
-of application-owned Wine menus. Physical outputs, mixed scales and live
+of application-owned Wine menus. Physical mixed-scale outputs and live
 Plasma/GNOME sessions remain unverified.
 
 ## Retained features
