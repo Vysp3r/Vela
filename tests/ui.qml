@@ -152,7 +152,11 @@ ShellRoot {
         property var items: []
         property int trayActivations: 0
         property int nativeMenus: 0
-        function openNativeMenu(item,x,y) { if (!item.id || !Number.isFinite(x) || !Number.isFinite(y)) throw Error("Invalid native menu request"); nativeMenus++; }
+        function openNativeMenu(item,x,y) {
+            if (!item.id || !Number.isFinite(x) || !Number.isFinite(y)) throw Error("Invalid native menu request");
+            if (state.launcherOpen || launcher.visible) throw Error("Launcher still covers native tray menu");
+            nativeMenus++;
+        }
         function move(from,to) {const next=items.slice();const item=next.splice(from,1)[0];next.splice(to,0,item);items=next;}
         property var devices: []
         property var connected: []
@@ -511,12 +515,15 @@ ShellRoot {
                     mock.items=["a","b","c"].map(id=>({id:id,title:id,tooltipTitle:id,icon:"",status:0,hasMenu:false,onlyMenu:false,menu:null,activate:()=>mock.trayActivations++,secondaryActivate:()=>mock.trayActivations++}));keys.wait(30);
                     let tray=root.findItem(launcher.contentItem,"trayItem0");
                     keys.mouseClick(tray,tray.width/2,tray.height/2,Qt.LeftButton);if(mock.trayActivations!==1)throw Error("Tray click broken");
-                    keys.mouseClick(tray,tray.width/2,tray.height/2,Qt.RightButton);if(mock.nativeMenus!==1)throw Error("Native tray menu fallback broken");
                     keys.mousePress(tray,10,10,Qt.LeftButton);keys.mouseMove(tray,2*(theme.controlHeight+theme.tight)+10,10,30);keys.mouseRelease(tray,2*(theme.controlHeight+theme.tight)+10,10,Qt.LeftButton);keys.wait(20);
                     if(mock.trayActivations!==1 || mock.items[2].id!=="a")throw Error("Tray drag reordered incorrectly or activated");
                     tray=root.findItem(launcher.contentItem,"trayItem0");const fixed=root.findItem(launcher.contentItem,"fixedSystemButtons"),point=fixed.mapToItem(tray,10,10),before=mock.items.map(i=>i.id).join(",");
                     keys.mousePress(tray,10,10,Qt.LeftButton);keys.mouseMove(tray,point.x,point.y,30);keys.mouseRelease(tray,point.x,point.y,Qt.LeftButton);keys.wait(20);
                     if(mock.items.map(i=>i.id).join(",")!==before || mock.trayActivations!==1)throw Error("Tray dropped into fixed system buttons");
+                    keys.mouseClick(tray,tray.width/2,tray.height/2,Qt.RightButton);
+                    if(mock.nativeMenus!==1)throw Error("Native tray menu fallback broken");
+                    state.launcherOpen = true;
+                    keys.wait(theme.pageDuration + 30);
                     mock.items=[];root.findItem(launcher.contentItem,"launcherSearch").forceActiveFocus();
 
                     const networkButton = root.findItem(launcher.contentItem, "statusNetworkButton");

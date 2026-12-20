@@ -77,6 +77,11 @@ to an available control, with Settings as fallback.
 Notifications remain available through Settings/search; screenshots remain searchable.
 Both retain their IPC.
 
+Tray menus rendered by Quickshell stay in the launcher. For application-owned
+menus, including Wine menus, the launcher captures the icon's screen position
+and closes without a fade before requesting the menu. This releases input and
+keeps the launcher layer from covering the application window.
+
 Settings has eight sidebar categories in `SettingsDestinations.js`, in this order:
 Connectivity, Sound, Displays, Power & Lock, Appearance, Notifications, Shortcuts
 and About. Connectivity opens Network and expands to show Bluetooth. Sound opens

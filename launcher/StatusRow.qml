@@ -18,6 +18,7 @@ Item {
     required property var vpnService
     required property var systemActions
     signal refocus()
+    signal nativeMenuRequested(var item, point position)
     signal pageRequested(string page, var source)
     function openPage(page, source) {
         pageRequested(page, source);
@@ -126,8 +127,7 @@ Item {
                             activeFocusOnTab: true
                             function openMenu() {
                                 if (modelData.hasMenu) { trayMenu.open(); return; }
-                                const point = mapToGlobal(width / 2, height);
-                                root.trayService.openNativeMenu(modelData, point.x, point.y);
+                                root.nativeMenuRequested(modelData, mapToGlobal(width / 2, height));
                             }
                             function activate() {
                                 if (modelData.onlyMenu) openMenu();
