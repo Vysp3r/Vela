@@ -4,7 +4,7 @@ use gio::{glib, prelude::*};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap, HashSet},
     io::Write,
     path::{Path, PathBuf},
 };
@@ -156,30 +156,50 @@ fn theme_dirs(roots: &[PathBuf], theme: &str, seen: &mut Vec<String>, dirs: &mut
         theme_dirs(roots, &parent, seen, dirs);
     }
 }
-fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<String, String> {
-    if icons.is_empty() {
-        return BTreeMap::new();
-    }
+fn icon_dirs(roots: &[PathBuf], theme: &str) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     let mut seen = Vec::new();
     theme_dirs(roots, theme, &mut seen, &mut dirs);
     theme_dirs(roots, "hicolor", &mut seen, &mut dirs);
     dirs.extend(roots.iter().cloned());
     dirs.push(PathBuf::from("/usr/share/pixmaps"));
+    // Preserve the first spelling and precedence. Don't canonicalize symlinks.
+    let mut unique = HashSet::new();
+    dirs.retain(|dir| unique.insert(dir.clone()) && dir.is_dir());
+    dirs
+}
+
+fn find_icon(dirs: &[PathBuf], name: &str) -> Option<String> {
+    let files = ["svg", "png", "xpm"].map(|ext| format!("{name}.{ext}"));
+    for dir in dirs {
+        for file in &files {
+            let path = dir.join(file);
+            if path.is_file() {
+                return glib::filename_to_uri(&path, None)
+                    .ok()
+                    .map(|uri| uri.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<String, String> {
     let mut resolved = BTreeMap::new();
+    if icons.is_empty() {
+        return resolved;
+    }
+    let dirs = icon_dirs(roots, theme);
+    let mut lookups = HashMap::new();
     for icon in icons {
         let mut name = icon.as_str();
-        'lookup: loop {
-            for dir in &dirs {
-                for ext in ["svg", "png", "xpm"] {
-                    let path = dir.join(format!("{name}.{ext}"));
-                    if path.is_file() {
-                        if let Ok(uri) = glib::filename_to_uri(&path, None) {
-                            resolved.insert(icon.clone(), uri.to_string());
-                        }
-                        break 'lookup;
-                    }
-                }
+        loop {
+            if let Some(uri) = lookups
+                .entry(name)
+                .or_insert_with(|| find_icon(&dirs, name))
+            {
+                resolved.insert(icon.clone(), uri.clone());
+                break;
             }
             let Some((shorter, _)) = name.rsplit_once('-') else {
                 break;
@@ -540,6 +560,113 @@ mod tests {
             json!({"action":"apply","family":"Sans","size":99,"theme":"Adwaita","icons":[]}),
         ] {
             assert!(request(value).await.is_err());
+        }
+    }
+
+    #[test]
+    fn ordered_directories_and_batch_local_fallbacks() {
+        let dir = tempfile::tempdir().unwrap();
+        let roots = ["user", "system"].map(|r| dir.path().join(r));
+        for root in &roots {
+            for sub in ["small", "scalable", "fixed"] {
+                std::fs::create_dir_all(root.join("Fixture").join(sub)).unwrap();
+            }
+        }
+        let user = roots[0].join("Fixture");
+        let system = roots[1].join("Fixture");
+        std::fs::write(system.join("index.theme"),"[Icon Theme]\nDirectories=small,scalable,fixed,missing,../unsafe\nScaledDirectories=scalable\n[small]\nSize=16\n[scalable]\nType=Scalable\nMinSize=32\nMaxSize=64\n[fixed]\nSize=24\nScale=2\n").unwrap();
+        let dirs = icon_dirs(&roots, "Fixture");
+        assert_eq!(
+            dirs[..6],
+            ["scalable", "fixed", "small"]
+                .map(|d| [user.join(d), system.join(d)])
+                .concat()
+        );
+        assert_eq!(dirs.iter().filter(|p| p.ends_with("scalable")).count(), 2);
+        for name in ["fixed/app.svg", "scalable/app.svg", "small/app.svg"] {
+            std::fs::write(system.join(name), "svg").unwrap();
+        }
+        for ext in ["xpm", "png"] {
+            std::fs::write(user.join(format!("scalable/app.{ext}")), ext).unwrap();
+        }
+        let names = ["app-one", "app-two", "velaLate-a", "velaLate-b"].map(String::from);
+        let first = resolve_icons(&roots, "Fixture", &names);
+        assert_eq!(first.len(), 2);
+        assert!(first["app-one"].ends_with("/user/Fixture/scalable/app.png"));
+        assert_eq!(first["app-one"], first["app-two"]);
+        std::fs::create_dir(user.join("missing")).unwrap();
+        std::fs::write(user.join("missing/velaLate.xpm"), "xpm").unwrap();
+        std::fs::write(user.join("scalable/app.svg"), "svg").unwrap();
+        let next = resolve_icons(&roots, "Fixture", &names);
+        assert!(next["app-one"].ends_with("/scalable/app.svg"));
+        assert!(next["velaLate-b"].ends_with("/missing/velaLate.xpm"));
+    }
+
+    #[test]
+    fn sparse_theme_workloads() {
+        use rustix::time::{ClockId, clock_gettime};
+        let dir = tempfile::tempdir().unwrap();
+        let roots = ["user", "local", "system"].map(|r| dir.path().join(r));
+        let theme = roots[2].join("Sparse");
+        let dirs: Vec<_> = (0..20).map(|i| format!("apps{i}")).collect();
+        for name in dirs.iter().step_by(5) {
+            std::fs::create_dir_all(theme.join(name)).unwrap();
+        }
+        std::fs::write(
+            theme.join("index.theme"),
+            format!(
+                "[Icon Theme]\nDirectories={}\nScaledDirectories=apps0\n",
+                dirs.join(",")
+            ),
+        )
+        .unwrap();
+        let hits: Vec<_> = (0..128).map(|i| format!("velaFixture{i}")).collect();
+        for (i, name) in hits.iter().enumerate() {
+            std::fs::write(theme.join(format!("apps{}/{name}.png", i % 4 * 5)), "png").unwrap();
+        }
+        let cpu = || {
+            let t = clock_gettime(ClockId::ProcessCPUTime);
+            t.tv_sec * 1_000_000 + t.tv_nsec / 1000
+        };
+        let measure = std::env::var_os("VELA_ICON_BENCH").is_some();
+        for stride in [1, 2, 129] {
+            let names: Vec<_> = hits
+                .iter()
+                .enumerate()
+                .map(|(i, name)| {
+                    if (i + 1) % stride == 0 {
+                        name.clone()
+                    } else {
+                        format!("velaMissing-{i}")
+                    }
+                })
+                .collect();
+            let mut samples = Vec::new();
+            for i in 0..if measure { 23 } else { 1 } {
+                let start = std::time::Instant::now();
+                let before = cpu();
+                let found = resolve_icons(&roots, "Sparse", &names);
+                let used = cpu() - before;
+                if i >= 3 {
+                    samples.push((start.elapsed().as_micros(), used));
+                }
+                assert_eq!(found.len(), 128 / stride);
+                for (i, name) in hits.iter().enumerate() {
+                    if (i + 1) % stride == 0 {
+                        assert!(found[name].ends_with(&format!("/apps{}/{name}.png", i % 4 * 5)));
+                    }
+                }
+            }
+            if measure {
+                samples.sort();
+                println!(
+                    "{} hits: wall median/p95 us {}/{}, total CPU us {}",
+                    128 / stride,
+                    samples[10].0,
+                    samples[18].0,
+                    samples.iter().map(|v| v.1).sum::<i64>()
+                );
+            }
         }
     }
 }

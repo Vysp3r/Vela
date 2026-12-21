@@ -110,3 +110,12 @@ cycles. First and warm wall times are median/p95 milliseconds. CPU ticks
 Memory pairs are PSS and private dirty in KiB from Linux smaps after warmup,
 at the sampled peak and at the end. Use the same Qt build and repeat in fresh
 processes. Pass `LauncherBindings::test_lifetime` for just the regression test.
+
+Icon lookup preserves ranked directory and root order, drops duplicate and
+unavailable paths before probing files and shares exact and fallback lookups
+within a batch. A new catalogue refresh scans again. Repeat the sparse-theme
+fixture with 128 names, three warmups and 20 timed samples per hit ratio:
+
+```sh
+VELA_ICON_BENCH=1 cargo test --locked --manifest-path backend/Cargo.toml --bin vela-backend sparse_theme_workloads -- --nocapture
+```
