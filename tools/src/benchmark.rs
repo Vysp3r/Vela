@@ -259,6 +259,10 @@ fn wallpaper(root: &Path, source: &Path, style: Style, duration: Duration) -> Re
         let runtime = base.join("runtime");
         fs::create_dir(&runtime)?;
         fs::copy(source, base.join("ParticleWallpaper.qml"))?;
+        fs::copy(
+            root.join("osd/WallpaperImage.qml"),
+            base.join("WallpaperImage.qml"),
+        )?;
         if density == "image" {
             prepare::image(&base.join("image.png"), 3840, 2160, &[0x33, 0x66, 0x99])?;
         }
