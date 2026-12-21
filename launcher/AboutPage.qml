@@ -18,7 +18,7 @@ Column {
         objectName: "aboutAppCard"
         title: "Vela"
         titleSize: root.theme.headingText
-        subtitle: "Vela is a keyboard-first desktop shell for Hyprland, built with Quickshell and Rust."
+        subtitle: "A minimal, keyboard-first desktop shell for Hyprland, built with Quickshell and Rust."
         badge: Backend.build.version ? "Version " + Backend.build.version : ""
         appIconSource: Qt.resolvedUrl("vela-logo.svg")
         iconTileSize: 48 * root.theme.uiScale

@@ -13,6 +13,7 @@
     "SharedPalette.qml",
     "State.qml",
     "Theme.qml",
+    "assets/screenshots/desktop.png",
     "assets/screenshots/launcher-overview.webp",
     "assets/screenshots/launcher.webp",
     "assets/screenshots/settings.webp",
