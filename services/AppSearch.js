@@ -19,16 +19,16 @@ function near(a, b) {
     if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
     if (a.length === b.length) {
         let i = 0;
-        while (i < a.length && a[i] === b[i]) i++;
+        while (i < a.length && a.charCodeAt(i) === b.charCodeAt(i)) i++;
         if (i === a.length) return false;
-        if (a[i] === b[i + 1] && a[i + 1] === b[i]) i++;
-        while (++i < a.length) if (a[i] !== b[i]) return false;
+        if (a.charCodeAt(i) === b.charCodeAt(i + 1) && a.charCodeAt(i + 1) === b.charCodeAt(i)) i++;
+        while (++i < a.length) if (a.charCodeAt(i) !== b.charCodeAt(i)) return false;
         return true;
     }
     const short = a.length < b.length ? a : b, long = a.length < b.length ? b : a;
     let i = 0, j = 0;
     while (i < short.length && j < long.length) {
-        if (short[i] === long[j]) { i++; j++; }
+        if (short.charCodeAt(i) === long.charCodeAt(j)) { i++; j++; }
         else if (i === j) j++;
         else return false;
     }
@@ -41,7 +41,8 @@ function matchNameWords(words, nameWords, fuzzy) {
         let match = false;
         for (let j = 0; j < nameWords.length; j++) {
             const name = nameWords[j];
-            if (name.startsWith(word) || (fuzzy && near(word, name))) {
+            // A single-word prefix already matched the literal name pass.
+            if ((words.length > 1 && name.startsWith(word)) || (fuzzy && near(word, name))) {
                 match = true;
                 break;
             }
