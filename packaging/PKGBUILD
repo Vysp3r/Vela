@@ -18,7 +18,7 @@ depends=(
   'xdg-desktop-portal-gtk' 'xdg-utils' 'xdg-terminal-exec'
   'upower'
   'brightnessctl' 'ddcutil' 'i2c-tools'
-  'adwaita-fonts'
+  'adwaita-fonts' 'gtk3' 'adw-gtk-theme'
   'adwaita-icon-theme' 'qt5-wayland' 'fontconfig'
   'grim' 'slurp' 'hyprpicker' 'wl-clipboard'
 )
@@ -26,7 +26,7 @@ depends=(
 makedepends=('cargo' 'pkgconf')
 checkdepends=('lua' 'desktop-file-utils' 'cage' 'qt6-tools' 'xorg-server-xvfb' 'hyprsunset')
 source=("$pkgbase-$pkgver.tar.gz")
-sha256sums=('0e1bc85310d35e29e29d80b25a56e998c7533d7a8df1e4f19d2fa9f4a07ca05a')
+sha256sums=('2eb9b1e9fdf76358b5fa4c5034e5aac667509fa800855674d8ad271868b5739d')
 
 prepare() {
   cd "$srcdir/vela-$pkgver"

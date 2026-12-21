@@ -33,6 +33,13 @@ after the shared compositor settings. Confirmed display settings load last.
 Preferences, display and wallpaper services keep their existing XDG ownership.
 Toolkit settings remain private.
 
+The shared UWSM environment defaults Qt Widgets to the GTK 3 platform theme
+and Fusion style so applications can use the GTK palette selected by Vela.
+If either `QT_QPA_PLATFORMTHEME` or `QT_STYLE_OVERRIDE` is already set, Vela
+leaves both alone. Vela does not set `GTK_THEME`. Start a new login session
+after updating the environment. Applications with their own palettes or
+sandboxed runtimes may need separate configuration or a restart.
+
 ## Install the shared desktop
 
 Install Vela and its dependencies first. The package installs a **Vela (Hyprland)**

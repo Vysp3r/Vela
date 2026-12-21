@@ -593,6 +593,11 @@ pub fn package_payload(root: &Path, binary: &Path) -> Result<()> {
             fs::create_dir_all(config.join("quickshell"))?;
             symlink(&share, config.join("quickshell/vela"))?;
             status(
+                private(&mut timeout("5s", "sh"), &staged)
+                    .arg(root.join("tests/uwsm-env.sh"))
+                    .current_dir(&share),
+            )?;
+            status(
                 private(&mut timeout("15s", "lua"), &staged)
                     .arg(root.join("tests/desktop-config.lua"))
                     .current_dir(&share)

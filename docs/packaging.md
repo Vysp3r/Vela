@@ -121,7 +121,7 @@ Hyprland 0.56.2 or newer is required for the shared Lua desktop configuration.
 
 | Runtime area | Required packages |
 | --- | --- |
-| Desktop appearance | qt5-wayland (native Wayland support for Qt 5 applications such as KeePassXC), fontconfig, glib2, gsettings-desktop-schemas (reported light/dark preference) |
+| Desktop appearance | qt5-wayland (native Wayland support for Qt 5 applications), gtk3 (Qt GTK platform theme), fontconfig, glib2, gsettings-desktop-schemas (light/dark preference and GTK theme), adw-gtk-theme (GTK 3 light and dark variants) |
 | QML / native APIs | quickshell >= 0.3.1, qt6-base, qt6-declarative (Quick Controls, Dialogs, Shapes, Models), qt6-svg, adwaita-icon-theme |
 | Session / commands | hyprland, uwsm, systemd, util-linux (`setpriv --pdeathsig`), procps-ng (`pidof`), glib2, polkit, hyprpolkitagent (installed, not automatically started), bash, coreutils, xdg-terminal-exec, xdg-utils |
 | Audio | pipewire, pipewire-pulse, wireplumber, libpulse |
