@@ -15,7 +15,11 @@ scripts/vela-tools benchmark-performance --output /tmp/vela-performance.json
 The runner measures both particle styles, sparse/balanced/dense densities, one/two
 surfaces and paused animation. It also runs cold/warm launcher opening, first and
 subsequent queries against 2,000 apps, and five navigation/unload cycles including a 4K
-image preview and dense particles. Raw logs and process data stay in `/tmp`.
+image preview and dense particles. The desktop image case uses the production
+WallpaperImage component with a shared 4K source on two outputs. Decoding starts
+at the fixture's existing surface size sample, after Cage has configured its
+floating windows. This avoids a second decode at a transient requested size.
+Raw logs and process data stay in `/tmp`.
 
 `tests/performance-budgets.json` defines the private software-renderer limits:
 
@@ -102,6 +106,8 @@ property; compositor frame scheduling remains the power-off throttle. No polling
 stale DPMS snapshot gate is added. Mixed-output DPMS and physical wake behavior remain
 unverified until a deliberate live acceptance session.
 
+## Focused benchmarks
+
 Run `bash tests/benchmark-launcher.sh` for isolated binding checks and 2,000/8,000
 entry measurements. It instruments the launcher's real index and rank calls
 in a temporary Qt test. Each query has five warmups and 40 clear/type/edit
@@ -119,3 +125,25 @@ fixture with 128 names, three warmups and 20 timed samples per hit ratio:
 ```sh
 VELA_ICON_BENCH=1 cargo test --locked --manifest-path backend/Cargo.toml --bin vela-backend sparse_theme_workloads -- --nocapture
 ```
+
+Measure preview model retention in the development container with a private
+home, no compositor and Linux process memory access enabled for the test only.
+
+```sh
+base=$(mktemp -d)
+cp -r services "$base/"
+cp tests/benchmark-previews.qml "$base/shell.qml"
+for count in 32 256 1000; do
+    sandbox=$(mktemp -d)
+    env -u HYPRLAND_INSTANCE_SIGNATURE HOME="$sandbox" XDG_RUNTIME_DIR="$sandbox" \
+        QT_QPA_PLATFORM=offscreen QML_XHR_ALLOW_FILE_READ=1 VELA_PREVIEW_COUNT="$count" \
+        timeout 10 qs -p "$base/shell.qml"
+done
+```
+
+The probe creates and drops 25 independent inventories without forcing
+collection. Compare PSS/private-dirty KiB before, with the model held and
+after deferred destruction. Rebuild median/p95 exclude five warmups, IPC
+and rendering. The production cache retains the last successful inventory
+and revision while hidden. The workspace UI test separately checks owner
+counts, delayed replies, disconnects and the hidden request count.
