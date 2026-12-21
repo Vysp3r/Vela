@@ -101,3 +101,12 @@ lock/unlock and DPMS off/wake separately. The installed native API has no reacti
 property; compositor frame scheduling remains the power-off throttle. No polling or
 stale DPMS snapshot gate is added. Mixed-output DPMS and physical wake behavior remain
 unverified until a deliberate live acceptance session.
+
+Run `bash tests/benchmark-launcher.sh` for isolated binding checks and 2,000/8,000
+entry measurements. It instruments the launcher's real index and rank calls
+in a temporary Qt test. Each query has five warmups and 40 clear/type/edit
+cycles. First and warm wall times are median/p95 milliseconds. CPU ticks
+(`getconf CLK_TCK` per second) include the intervening edit to “e”.
+Memory pairs are PSS and private dirty in KiB from Linux smaps after warmup,
+at the sampled peak and at the end. Use the same Qt build and repeat in fresh
+processes. Pass `LauncherBindings::test_lifetime` for just the regression test.

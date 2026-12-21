@@ -129,7 +129,7 @@ PanelWindow {
     }
     property var favorites: favoriteIds.map(id => applications.find(entry => entry && entry.id === id && !entry.noDisplay)
         || ({id: id, name: id + " (unavailable)", unavailable: true})).slice(0, window.preferences.pinLimit)
-    property var results: appState.launcherOpen ? search(appState.searchText) : []
+    readonly property var results: activeSearchIndex ? search(appState.searchText) : []
     property var currentItems: appState.searchText.trim() ? results : favorites
     onCurrentItemsChanged: {
         if (!appState.searchText.trim())
@@ -140,7 +140,9 @@ PanelWindow {
 
     // Track desktop entry fields only while a launcher query needs them.
     readonly property bool searchIndexActive: appState.launcherOpen && appState.searchText.trim().length > 0
-    readonly property var searchIndex: searchIndexActive ? buildSearchIndex() : []
+    // Subscribe to the query only after the index exists. An empty catalogue is still active.
+    readonly property var activeSearchIndex: searchIndexActive ? buildSearchIndex() : null
+    readonly property var searchIndex: activeSearchIndex || []
     function buildSearchIndex() {
         return applications.filter(entry => entry && !entry.noDisplay)
             .map(entry => AppSearch.normalize(entry, window.preferences.appName(entry)));
@@ -148,7 +150,7 @@ PanelWindow {
     function search(raw) {
         const query = raw.trim().toLowerCase();
         if (!query) return [];
-        const apps = AppSearch.ranked(searchIndexActive ? searchIndex : buildSearchIndex(), query);
+        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query);
         return AppSearch.merge(apps, SearchProviders.search(raw).concat(Catalog.actions()), query);
     }
     function launch(index) {
