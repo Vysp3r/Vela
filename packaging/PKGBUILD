@@ -26,7 +26,7 @@ depends=(
 makedepends=('cargo' 'pkgconf')
 checkdepends=('lua' 'desktop-file-utils' 'cage' 'qt6-tools' 'xorg-server-xvfb' 'hyprsunset')
 source=("$pkgbase-$pkgver.tar.gz")
-sha256sums=('6a1da2e2b3fa2ba42d0e63fc8bb729322b82064d6ee851c90cc482a2c2346abb')
+sha256sums=('a5a4140c3e306d09e1f171c144ac6de8ce0857762e4a3b85a70b6cdc8baa2e44')
 
 prepare() {
   cd "$srcdir/vela-$pkgver"
