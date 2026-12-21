@@ -32,6 +32,45 @@ TestCase {
         result = Search.merge(Search.ranked([Search.normalize(exactApp, exactApp.name)], "monitors"), actions, "monitors");
         compare(result[0].id, "monitors");
     }
+    function test_stableMerge() {
+        const apps = Array.from({length:65}, (_,i) => ({name:"Power",id:"item-"+i}));
+        for (const input of [apps, apps.slice().reverse()]) {
+            const index = input.map(e => Search.normalize(e,e.name));
+            const entries = Providers.search("power").concat(Catalog.actions());
+            const matches = Search.ranked(index,"power");
+            for (const actions of [entries, entries.slice().reverse()]) {
+                const result = Search.merge(matches,actions,"power");
+                compare(result.slice(0,40).map(e=>e.id).join(), input.slice(0,40).map(e=>e.id).join());
+                compare(result[40].anchor,"powerProfiles");
+                compare(result.filter(e=>e.destination === "power").length,1);
+            }
+        }
+        for (const [query,anchor] of [["night light","nightLightEnabled"],["monitors","displayOverview"],
+                ["resolution","displayResolution"],["icon theme","iconThemeCombo"],["battery charge limits","batteryChargeLimits"]]) {
+            const entries = Providers.search(query).concat(Catalog.actions());
+            compare(Search.merge([],entries,query)[0].anchor,anchor,query);
+            compare(Search.merge([],entries.reverse(),query)[0].anchor,anchor,query);
+        }
+    }
+    function test_mergeOracle() {
+        // Full sort with explicit offsets, followed by canonical deduplication.
+        const entries = [
+            {kind:"action",name:"Power",destination:"power",searchRank:80},
+            {kind:"action",name:"Power profile",destination:"power",provider:"settings",anchor:"powerProfiles",searchRank:80},
+            {kind:"action",name:"Sound",destination:"sound",searchRank:100},
+            {kind:"action",name:"Input",destination:"sound",provider:"settings",anchor:"audioViewHint",searchRank:30},
+            {kind:"action",name:"Lock session",action:"lock",searchRank:60}
+        ];
+        const apps = Array.from({length:40}, (_,i) => ({entry:{id:String(i),name:"App"},rank:100-20*Math.floor(i/10)}));
+        const all = apps.concat(entries.map(entry=>({entry,rank:entry.searchRank})));
+        const ordered = all.map((m,i)=>({entry:m.entry,rank:m.rank,i:i})).sort((a,b)=> b.rank-a.rank
+            || Number(!!a.entry.kind)-Number(!!b.entry.kind)
+            || Number(!!b.entry.anchor)-Number(!!a.entry.anchor)
+            || a.entry.name.localeCompare(b.entry.name) || a.i-b.i);
+        const key = e => e.id || e.destination || e.action;
+        const expected = ordered.map(m=>m.entry).filter((e,i,list)=>list.findIndex(x=>key(x)===key(e))===i);
+        compare(Search.merge(apps,entries,"power").map(e=>e.name+key(e)).join(),expected.map(e=>e.name+key(e)).join());
+    }
     function test_wordAndTypoMatching() {
         const app = {id:"org.example.editor", name:"Visual.Studio-Code"};
         const firefox = {id:"firefox", name:"Firefox"};

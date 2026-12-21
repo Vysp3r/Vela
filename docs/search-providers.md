@@ -44,3 +44,8 @@ selecting those candidates. See [performance measurements](performance.md).
 When the desktop-entry catalogue refreshes, the launcher keeps the selected search result
 if it is still listed. If it disappears, selection stays at the same row where possible
 or moves to the last available row. Editing the query selects the first result.
+
+The final merge walks the ranked application prefix once. For each Settings
+destination the highest rank wins, then an anchored result, then provider
+metadata. Equal candidates keep provider order. Only the small set of surviving
+actions is sorted, with explicit input positions for equal labels.

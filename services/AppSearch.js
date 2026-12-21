@@ -126,15 +126,28 @@ function entryScore(entry, query) {
         generic: (entry.genericName || "").toLowerCase(), keywords: entry.keywords || ""}, entry.kind === "action" ? query.replace(/^open\s+/, "") : query, false);
 }
 function merge(apps, entries, query) {
-    const matches = apps.concat(entries.map(entry => ({entry: entry, rank: entryScore(entry, query)})))
-        .filter(match => match.rank > 0).sort(order);
-    const seen = new Set();
-    return matches.filter(match => {
-        const e = match.entry;
-        // A matching control and a generic shortcut share one canonical editor.
-        const key = e.destination ? "settings:" + e.destination
-            : e.kind === "action" ? "action:" + (e.page || e.action) : "app:" + e.id;
-        if (seen.has(key)) return false;
-        seen.add(key); return true;
-    }).map(match => match.entry);
+    // Pick the canonical result before alphabetizing unrelated destinations.
+    const best = new Map();
+    for (let i = 0; i < entries.length; ++i) {
+        const entry = entries[i];
+        const rank = entryScore(entry, query);
+        if (!rank) continue;
+        const key = entry.destination ? "settings:" + entry.destination : "action:" + (entry.page || entry.action);
+        const previous = best.get(key);
+        const precision = entry.anchor ? 2 : entry.provider ? 1 : 0;
+        if (!previous || rank > previous.rank || (rank === previous.rank && precision > previous.precision))
+            best.set(key, {entry, rank, precision, position:i});
+    }
+    const actions = Array.from(best.values()).sort((a,b) => order(a,b) || a.position - b.position);
+    // Apps already have stable catalogue order and win rank ties.
+    const result = [], seen = new Set();
+    let i = 0;
+    for (const app of apps) {
+        if (seen.has(app.entry.id)) continue;
+        seen.add(app.entry.id);
+        while (i < actions.length && actions[i].rank > app.rank) result.push(actions[i++].entry);
+        result.push(app.entry);
+    }
+    while (i < actions.length) result.push(actions[i++].entry);
+    return result;
 }
