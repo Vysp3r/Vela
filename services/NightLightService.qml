@@ -43,8 +43,15 @@ Scope {
         if (requestId >= 0) { syncQueued = config.temperature !== requestTemperature; return; }
         syncQueued = false;
         requestTemperature = config.temperature;
-        requestId = Backend.send("night_light.set", {enabled: true, temperature: config.temperature});
-        stateRequestId = requestId;
+        const id = Backend.send("night_light.set", {enabled: true, temperature: config.temperature});
+        if (id <= 0) {
+            stateRequestId = -1;
+            applied = false;
+            error = Backend.rejection(id);
+            return;
+        }
+        requestId = id;
+        stateRequestId = id;
     }
     Connections {
         target: Backend

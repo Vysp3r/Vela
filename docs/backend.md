@@ -108,8 +108,14 @@ A stalled stdout writer exits after five seconds, causing supervisor recovery ra
 unbounded growth or silent loss of replacement events. Audio has eight queued requests
 and one active request, with a 25-second deadline starting at admission, including queue
 and reconnect time. Expired work is rejected before mutation. Cancellation/timeout drops
-client operations and stops issuing further moves. QML limits requests to 64K characters,
-eight callbacks and a 30-second response deadline; it fails callbacks on transport loss.
+client operations and stops issuing further moves. QML and Rust limit compact JSON parameters to 65,536 UTF-8 bytes. The separate
+1 MiB frame limit includes the envelope and newline. QML accepts eight pending
+callbacks with a 30-second deadline and fails them on transport loss.
+`Backend.send` returns a positive ID on admission or a negative rejection code
+(decoded by `Backend.rejection`). Rejected callbacks run synchronously and never
+enter the pending map. Scoped operations wait for the initial handshake, then
+finish immediately on rejection, releasing their subscription before reporting
+completion. A busy operation refuses a second start without taking ownership.
 
 ## Build and retained implementations
 

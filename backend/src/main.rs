@@ -156,8 +156,7 @@ async fn run() -> Result<(), ()> {
                             .get(name)
                             .filter(|s| s.capacity() > 0 && !s.is_closed())
                         {
-                            let limit = 65536;
-                            if serde_json::to_vec(&r.params).map_or(true, |v| v.len() > limit) {
+                            if !protocol::valid_params(&r.params) {
                                 code = Some("invalid_params");
                             } else {
                                 runtime_pending.borrow_mut().insert(id);

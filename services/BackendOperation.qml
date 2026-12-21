@@ -10,6 +10,7 @@ QtObject {
     property bool busy: false
     property double requestId: -1
     property var parameters: ({})
+    property bool completing: false
     signal finished(bool ok, string error, var data)
     function start(params) {
         if (busy) return false;
@@ -20,15 +21,26 @@ QtObject {
         return true;
     }
     function dispatch() {
-        if (!busy || requestId >= 0 || !backend.ready) return;
-        requestId = backend.send(method, parameters);
+        if (!busy || completing || requestId >= 0 || !backend.ready) return;
+        const params = parameters;
+        const id = backend.send(method, params);
+        // A disconnect can finish this operation and start another inside send.
+        if (!busy || parameters !== params) return;
         parameters = ({});
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            complete(false, Backend.rejection(id), {});
+            return;
+        }
+        requestId = id;
     }
     function complete(ok, error, data) {
-        if (!busy) return;
+        if (!busy || completing) return;
+        completing = true;
         deadline.stop(); parameters = ({}); requestId = -1;
         backend.endOperation();
-        backend.release(subsystem); busy = false;
+        backend.release(subsystem);
+        completing = false;
+        busy = false;
         finished(ok, error, data || {});
     }
     function cancel() { complete(false, "Operation cancelled; refresh before retrying.", {}); }
@@ -36,12 +48,13 @@ QtObject {
     property Connections events: Connections {
         target: root.backend
         function onReadyChanged() { if (root.backend.ready) Qt.callLater(root.dispatch); }
-        function onResponse(id, ok, error, data) { if (id === root.requestId) root.complete(ok, error, data); }
+        function onResponse(id, ok, error, data) { if (id > 0 && id === root.requestId) root.complete(ok, error, data); }
         function onUnavailable(name) { if (name === root.subsystem) root.complete(false, "Backend disconnected; refresh before retrying.", {}); }
     }
     Component.onDestruction: {
         parameters = ({});
-        if (busy) {
+        if (busy && !completing) {
+            completing = true;
             backend.endOperation();
             backend.release(subsystem);
         }

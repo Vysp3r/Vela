@@ -145,6 +145,84 @@ ShellRoot {
             wait(0);
             compare(report().activeOperations, 0);
         }
+        function test_admission() {
+            let rejected = 0;
+            function reject(ok,error) { if (!ok && error && !error.includes("SECRET")) rejected++; }
+            verify(Backend.send("ping",{},reject) < 0);
+            compare(rejected,1);
+            Backend.acquire("audio");
+            frame("ready","backend");
+            for (const [token,width] of [["x",1],["é",2],["界",3],["💡",4],["\n",2],["\"",2],["\0",6]]) {
+                const n = 65536 - JSON.stringify({value:""}).length;
+                const exact = token.repeat(Math.floor(n/width)) + "x".repeat(n%width);
+                verify(Backend.send("ping",{value:exact}) > 0);
+                verify(Backend.send("ping",{value:exact+"x"},reject) < 0);
+            }
+            compare(rejected,8);
+            const circular = {};
+            circular.secret = circular;
+            verify(Backend.send("ping",circular,reject) < 0);
+            compare(rejected,9);
+            verify(Backend.send("m".repeat(1048576),{},reject) < 0);
+            compare(rejected,10);
+            let completed = 0;
+            const ids = [];
+            for (let i=0;i<8;i++) ids.push(Backend.send("ping",{},()=>completed++));
+            verify(Backend.send("ping",{},reject) < 0);
+            compare(rejected,11);
+            compare(report().pendingCallbacks,8);
+            frame("response","audio",{id:ids[0],ok:true});
+            frame("response","audio",{id:ids[0],ok:true});
+            compare(completed,1);
+            Backend.pending[ids[1]].deadline = 0;
+            Backend.deadlines.triggered();
+            compare(completed,2);
+            Backend.failed();
+            compare(completed,8);
+            compare(report().pendingCallbacks,0);
+            verify(!Backend.deadlines.running);
+            frame("ready","backend");
+            const ok = Backend.send("ping",{},()=>{ completed++; Backend.failed(); });
+            frame("response","audio",{id:ok,ok:true});
+            compare(completed,9);
+        }
+        function test_reentrantRejection() {
+            Backend.acquire("audio");
+            frame("ready","backend");
+            const operation = operationFactory.createObject(this,{timeout:30});
+            const errors = [];
+            operation.finished.connect((ok,error)=>{
+                errors.push(error);
+                if (errors.length === 1) operation.start({value:"retry"});
+            });
+            const huge = {value:"SECRET"+"界".repeat(23000)};
+            verify(operation.start(huge));
+            compare(errors.length,1);
+            verify(errors[0].includes("large"));
+            verify(operation.busy && operation.requestId > 0);
+            const id = operation.requestId;
+            operation.cancel();
+            frame("response","brightness",{id,ok:true});
+            compare(errors.length,2);
+            for (let i=0;i<20;i++) {
+                verify(operation.start(huge));
+                verify(!operation.busy && !operation.deadline.running);
+                compare(operation.requestId,-1);
+                verify(!Backend.subscribers.brightness);
+                compare(report().activeOperations,0);
+                compare(Object.keys(operation.parameters).length,0);
+            }
+            compare(errors.length,22);
+            operation.start({});
+            tryCompare(operation,"busy",false,500);
+            verify(errors[22].includes("timed out"));
+            operation.start({});
+            Backend.failed();
+            compare(errors.length,24);
+            compare(report().activeOperations,0);
+            verify(!Backend.diagnosticSummary.includes("SECRET"));
+            operation.destroy();
+        }
         function test_callbacksAndRecovery() {
             Backend.acquire("audio");
             frame("ready", "backend");
@@ -164,6 +242,8 @@ ShellRoot {
                 checks.initTestCase();
                 checks.test_healthAndRedaction(); checks.cleanup();
                 checks.test_operationLifetime(); checks.cleanup();
+                checks.test_admission(); checks.cleanup();
+                checks.test_reentrantRejection(); checks.cleanup();
                 checks.test_callbacksAndRecovery(); checks.cleanup();
                 checks.test_style_service_clears_finished_progress_and_stale_notice(); checks.cleanup();
                 console.log("DIAGNOSTICS_PASS");
