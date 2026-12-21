@@ -345,6 +345,8 @@
     "systemd/vela.service",
     "tests/backend-diagnostics.qml",
     "tests/backend-lifecycle.qml",
+    "tests/benchmark-launcher.sh",
+    "tests/benchmark-previews.qml",
     "tests/benchmark-search.qml",
     "tests/capture-preferences.qml",
     "tests/desktop-config.lua",

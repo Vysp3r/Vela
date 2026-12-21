@@ -87,33 +87,36 @@ function pageFor(destination) {
     return route.defaultPage || (route.inlineAnchor ? route.category : route.id);
 }
 
-function search(raw) {
+function searchRecord(title, destination, anchor, keywords, position) {
+    const route = resolve(destination);
+    const category = categoryFor(route.id);
+    const section = legacySections.indexOf(route.id);
+    return Object.freeze({position, fields:Ranking.staticFields(title,"",keywords),
+        text:("settings " + title + " " + keywords).toLowerCase(),
+        result:Object.freeze({name:title, title, kind:"action", provider:"settings", destination,
+            anchor:anchor || route.anchor || route.inlineAnchor || defaultAnchors[route.id] || "",
+            section:Math.max(0,section), genericName:"Settings → " + category.title
+                + (route.category ? " → " + route.title : "")})});
+}
+var searchRecords;
+function buildRecords() {
+    return Object.freeze(controls.concat(
+        destinations.map(d => [d.title,d.id,d.id === "displays" ? "displayOverview" : "",d.keywords]),
+        destinations.filter(d => d.categoryTitle).map(d => [d.categoryTitle,d.id,"",""])
+    ).map((c,i) => searchRecord(c[0],c[1],c[2],c[3],i)));
+}
+
+function search(raw, limit = 12) {
     if (typeof raw !== "string" || raw.length > 200) return [];
-    var query = raw.trim().toLowerCase().replace(/^settings(?:\s+|:)/, "").trim();
+    const query = raw.trim().toLowerCase().replace(/^settings(?:\s+|:)/, "").trim();
     if (!query) return [];
-    var words = query.split(/\s+/);
-    var records = controls.map(function(c) {
-        return {title:c[0], destination:c[1], anchor:c[2], keywords:c[3]};
-    }).concat(destinations.map(d => ({title:d.title, destination:d.id, keywords:d.keywords,
-        anchor:d.id === "displays" ? "displayOverview" : ""})),
-        destinations.filter(d => d.categoryTitle).map(d => ({title:d.categoryTitle, destination:d.id, keywords:""})));
-    return records.filter(function(d) {
-        var haystack = ("settings " + d.title + " " + d.keywords).toLowerCase();
-        return words.every(w => haystack.indexOf(w) !== -1);
-    }).map(function(d) {
-        return Object.assign({}, d, {
-            searchRank: Ranking.score({name:d.title.toLowerCase(),
-                keywords:d.keywords.toLowerCase()}, query, false)
-        });
-    }).sort((a, b) => b.searchRank - a.searchRank).slice(0, 12).map(function(d) {
-        var route = resolve(d.destination);
-        var category = categoryFor(route.id);
-        var section = legacySections.indexOf(route.id);
-        return {
-            searchRank:d.searchRank, name:d.title, title:d.title, kind:"action", provider:"settings",
-            destination:route.id, anchor:d.anchor || route.anchor || route.inlineAnchor || defaultAnchors[route.id] || "",
-            section:section < 0 ? 0 : section, genericName:"Settings → " + category.title
-                + (route.category ? " → " + route.title : "")
-        };
-    });
+    const words = query.split(/\s+/);
+    if (!searchRecords) searchRecords = buildRecords();
+    const matches = [];
+    for (const record of searchRecords) {
+        if (words.every(word => record.text.includes(word)))
+            matches.push({record, rank:Ranking.score(record.fields,query,false,words)});
+    }
+    matches.sort((a,b) => b.rank - a.rank || a.record.position - b.record.position);
+    return matches.slice(0,limit).map(m => Object.assign({searchRank:m.rank}, m.record.result));
 }

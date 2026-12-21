@@ -253,9 +253,16 @@ Unavailable version or Git information is `null`, not a successful check.
 `backend` records the selected executable path and SHA-256; before a full/package build
 exists its hash is `null`. Logs and this machine-specific evidence stay outside Git.
 
+The fast and full checks run the launcher binding lifetime test in isolation.
+Use [focused benchmarks](performance.md#focused-benchmarks) for timing, search
+memory, icon filesystem and preview inventory workloads.
+
 The backend supervisor fixture also injects subsystem readiness, failures, reconnection,
 operation completion/cancellation/destruction and sensitive payloads into the production
 QML adapter. It verifies diagnostics without subscribing to host services.
+It also exercises byte limits, reentrant rejection, request and response
+pagination, and discarded stale icon results. The private runtime fixture
+resolves a 4,096-name Unicode catalogue through the actual backend.
 
 
 ## SDDM login

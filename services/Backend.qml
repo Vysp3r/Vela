@@ -26,15 +26,17 @@ QtObject {
     function startupError(library) {
         return "Vela backend unavailable. " + (library ? "Cannot load " + library + ". " : "") + recoveryHint;
     }
-    readonly property string diagnosticSummary: JSON.stringify({
-        application: "Vela", backend: !Object.keys(subscribers).length ? "Inactive" : ready ? "Connected" : "Reconnecting", protocol: 1,
-        build: build,
-        subsystems: subsystemNames.map(name => ({name: name, status: !subscribers[name] ? "Inactive"
-            : !ready ? "Reconnecting" : health[name] || "Starting"})),
-        pendingCallbacks: Object.keys(pending).length,
-        activeOperations: activeOperations,
-        reconnects: reconnects
-    }, null, 2)
+    function diagnosticSummary() {
+        return JSON.stringify({
+            application: "Vela", backend: !Object.keys(subscribers).length ? "Inactive" : ready ? "Connected" : "Reconnecting", protocol: 1,
+            build: build,
+            subsystems: subsystemNames.map(name => ({name: name, status: !subscribers[name] ? "Inactive"
+                : !ready ? "Reconnecting" : health[name] || "Starting"})),
+            pendingCallbacks: Object.keys(pending).length,
+            activeOperations: activeOperations,
+            reconnects: reconnects
+        }, null, 2);
+    }
     property var subscribers: ({})
     property var states: ({})
     property var errors: ({})
@@ -74,16 +76,45 @@ QtObject {
         else next[name]--;
         subscribers = next;
     }
-    function send(method, params, callback) {
-        if (!ready || (callback && Object.keys(pending).length >= 8)) {
-            if (callback) callback(false, "Backend busy or unavailable");
-            return;
+    readonly property int parameterLimit: 65536
+    readonly property int frameLimit: 1048576
+    function utf8Bytes(text) {
+        if (!/[^\x00-\x7f]/.test(text)) return text.length;
+        let bytes = 0;
+        for (let i = 0; i < text.length; ++i) {
+            const c = text.charCodeAt(i);
+            if (c < 128) bytes++;
+            else if (c < 2048) bytes += 2;
+            else if (c >= 0xd800 && c <= 0xdbff && text.charCodeAt(i+1) >= 0xdc00 && text.charCodeAt(i+1) <= 0xdfff) {
+                bytes += 4;
+                ++i;
+            } else bytes += 3;
         }
+        return bytes;
+    }
+    function fits(text, limit) {
+        return text.length * 3 <= limit || (text.length <= limit && utf8Bytes(text) <= limit);
+    }
+    function rejection(id) {
+        if (id === -2) return "Request too large";
+        if (id === -3) return "Invalid backend request";
+        return "Backend busy or unavailable";
+    }
+    function reject(code, callback) {
+        if (callback) callback(false, rejection(code));
+        return code;
+    }
+    function send(method, params, callback) {
+        if (!ready || (callback && Object.keys(pending).length >= 8))
+            return reject(-1, callback);
+        let body;
+        try { body = JSON.stringify(params || {}); }
+        catch (_) { return reject(-3, callback); }
+        if (!body || typeof method !== "string") return reject(-3, callback);
+        if (!fits(body, parameterLimit)) return reject(-2, callback);
         const id = ++nextId;
-        const message = JSON.stringify({v: 1, id: id, method: method, params: params || {}}) + "\n";
-        // 32 KiB of pinned text can expand sixfold when JSON-escaped.
-        const limit = 65536;
-        if (message.length > limit) { if (callback) callback(false, "Request too large"); return; }
+        const message = '{"v":1,"id":' + id + ',"method":' + JSON.stringify(method) + ',"params":' + body + '}\n';
+        if (!fits(message, frameLimit)) return reject(-2, callback);
         if (callback) { const next = Object.assign({}, pending); next[id] = {callback: callback, deadline: Date.now() + 30000}; pending = next; }
         monitor.write(message);
         return id;
@@ -98,7 +129,7 @@ QtObject {
     }
     function invalidProtocol() { failed(); monitor.child.running = false; }
     function receive(line) {
-        if (line.length > 1048576) { invalidProtocol(); return; }
+        if (!fits(line, frameLimit - 1)) { invalidProtocol(); return; }
         let message;
         try { message = JSON.parse(line); } catch (e) { invalidProtocol(); return; }
         if (!message || message.v !== 1) { invalidProtocol(); return; }
@@ -115,10 +146,12 @@ QtObject {
             ready = true; handshake.stop();
             Object.keys(subscribers).forEach(name => send("subscribe", {subsystem: name}));
         } else if (message.type === "response") {
-            const error = message.ok ? "" : (message.message || "Backend operation failed; refresh and retry");
-            response(message.id, !!message.ok, error, message.data || {});
+            const error = message.ok ? "" : (message.message || (message.code === "busy_or_unavailable"
+                ? rejection(-1) : "Backend operation failed; refresh and retry"));
             const request = pending[message.id];
-            if (request) { const next = Object.assign({}, pending); delete next[message.id]; pending = next; request.callback(!!message.ok, error); }
+            if (request) { const next = Object.assign({}, pending); delete next[message.id]; pending = next; }
+            response(message.id, !!message.ok, error, message.data || {});
+            if (request) request.callback(!!message.ok, error);
         } else if (message.type === "state") {
             const next = Object.assign({}, states); next[name] = message.data; states = next;
             state(name, message.data);
@@ -135,7 +168,7 @@ QtObject {
             const next = Object.assign({}, root.pending);
             const expired = [];
             Object.keys(next).forEach(id => { if (Date.now() >= next[id].deadline) { expired.push(next[id]); delete next[id]; } });
-            root.pending = next;
+            if (expired.length) root.pending = next;
             expired.forEach(request => request.callback(false, "Backend request timed out; retry"));
         }
     }

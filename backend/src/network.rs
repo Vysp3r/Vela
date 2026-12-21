@@ -162,7 +162,10 @@ impl Cache {
                     .entry(i.clone())
                     .or_insert_with(|| serde_json::json!({}));
                 let object = cached.as_object_mut().ok_or(())?;
-                object.extend(properties(p)?.as_object().ok_or(())?.clone());
+                let Value::Object(changed) = properties(p)? else {
+                    return Err(());
+                };
+                object.extend(changed);
                 for k in &invalidated {
                     object.remove(k);
                 }

@@ -4,7 +4,7 @@ use gio::{glib, prelude::*};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap, HashSet},
     io::Write,
     path::{Path, PathBuf},
 };
@@ -13,6 +13,10 @@ use std::{
 #[serde(tag = "action", rename_all = "lowercase", deny_unknown_fields)]
 enum Request {
     Read {
+        icons: Vec<String>,
+    },
+    Icons {
+        theme: String,
         icons: Vec<String>,
     },
     Apply {
@@ -156,30 +160,59 @@ fn theme_dirs(roots: &[PathBuf], theme: &str, seen: &mut Vec<String>, dirs: &mut
         theme_dirs(roots, &parent, seen, dirs);
     }
 }
-fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<String, String> {
-    if icons.is_empty() {
-        return BTreeMap::new();
-    }
+fn icon_dirs(roots: &[PathBuf], theme: &str) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     let mut seen = Vec::new();
     theme_dirs(roots, theme, &mut seen, &mut dirs);
     theme_dirs(roots, "hicolor", &mut seen, &mut dirs);
     dirs.extend(roots.iter().cloned());
     dirs.push(PathBuf::from("/usr/share/pixmaps"));
+    // Preserve the first spelling and precedence. Don't canonicalize symlinks.
+    let mut unique = HashSet::new();
+    dirs.retain(|dir| unique.insert(dir.clone()) && dir.is_dir());
+    dirs
+}
+
+fn find_icon(dirs: &[PathBuf], name: &str) -> Option<String> {
+    let files = ["svg", "png", "xpm"].map(|ext| format!("{name}.{ext}"));
+    for dir in dirs {
+        for file in &files {
+            let path = dir.join(file);
+            if path.is_file() {
+                return glib::filename_to_uri(&path, None)
+                    .ok()
+                    .map(|uri| uri.to_string());
+            }
+        }
+    }
+    None
+}
+
+#[derive(Default)]
+pub struct IconLookup {
+    theme: Option<String>,
+    dirs: Vec<PathBuf>,
+}
+
+fn resolve_batch(
+    dirs: &[PathBuf],
+    icons: &[String],
+    mut budget: usize,
+) -> (BTreeMap<String, String>, usize) {
     let mut resolved = BTreeMap::new();
-    for icon in icons {
+    let mut lookups = HashMap::new();
+    for (index, icon) in icons.iter().enumerate() {
         let mut name = icon.as_str();
-        'lookup: loop {
-            for dir in &dirs {
-                for ext in ["svg", "png", "xpm"] {
-                    let path = dir.join(format!("{name}.{ext}"));
-                    if path.is_file() {
-                        if let Ok(uri) = glib::filename_to_uri(&path, None) {
-                            resolved.insert(icon.clone(), uri.to_string());
-                        }
-                        break 'lookup;
-                    }
-                }
+        loop {
+            if let Some(uri) = lookups.entry(name).or_insert_with(|| find_icon(dirs, name)) {
+                // Validated names have no controls. GLib percent-encodes URI
+                // quotes and backslashes. Include quotes, colon and comma.
+                let Some(left) = budget.checked_sub(2 * icon.len() + uri.len() + 6) else {
+                    return (resolved, index);
+                };
+                budget = left;
+                resolved.insert(icon.clone(), uri.clone());
+                break;
             }
             let Some((shorter, _)) = name.rsplit_once('-') else {
                 break;
@@ -187,16 +220,16 @@ fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<S
             name = shorter;
         }
     }
-    resolved
+    (resolved, icons.len())
 }
-fn snapshot(settings: &gio::Settings, roots: &[PathBuf], icons: &[String]) -> Value {
+
+fn snapshot(settings: &gio::Settings, mut available: BTreeMap<String, String>) -> Value {
     let font = settings.string("font-name");
     let (family, size) = font
         .rsplit_once(' ')
         .and_then(|(family, size)| size.parse::<f64>().ok().map(|size| (family, size)))
         .unwrap_or((&font, 11.0));
     let theme = settings.string("icon-theme");
-    let mut available = themes(settings, roots);
     // Preserve a current, missing theme as a visible choice, without inventing an installed theme.
     available
         .entry(theme.to_string())
@@ -205,7 +238,7 @@ fn snapshot(settings: &gio::Settings, roots: &[PathBuf], icons: &[String]) -> Va
         .into_iter()
         .map(|(id, name)| json!({"id": id, "name": name}))
         .collect();
-    json!({"family":family,"size":size,"theme":theme.as_str(),"themes":themes,"icons":resolve_icons(roots, &theme, icons)})
+    json!({"family":family,"size":size,"theme":theme.as_str(),"themes":themes})
 }
 
 // Patch only named keys; retain other keys, comments, groups and palette choices.
@@ -358,11 +391,85 @@ fn apply(
     }
     result
 }
-pub async fn request(params: Value) -> Result<Value, Error> {
+fn resolve_style(
+    settings: &gio::Settings,
+    roots: &[PathBuf],
+    request: Request,
+    lookup: &mut IconLookup,
+) -> Result<Value, Error> {
+    let continuation = matches!(request, Request::Icons { .. });
+    let (mut data, icons) = match request {
+        Request::Icons { theme, icons } => {
+            if lookup.theme.as_ref() != Some(&theme) || settings.string("icon-theme") != theme {
+                return Err("Icon theme changed. Refresh appearance settings.");
+            }
+            (json!({"theme":theme}), icons)
+        }
+        Request::Read { icons } => (snapshot(settings, themes(settings, roots)), icons),
+        Request::Apply {
+            family,
+            size,
+            theme,
+            icons,
+        } => {
+            let available = themes(settings, roots);
+            if !available.contains_key(&theme) {
+                return Err(
+                    "The selected icon theme is no longer installed. Reopen Color Scheme to reload choices.",
+                );
+            }
+            // Only a different selection can change hidden-theme eligibility.
+            let changed = settings.string("icon-theme") != theme;
+            if serde_json::to_vec(&available).map_or(true, |v| {
+                v.len() + available.len() * 24 + 2048 > crate::protocol::LIMIT
+            }) {
+                return Err("Theme metadata too large.");
+            }
+            apply(settings, &runtime::config_home(), &family, size, &theme)?;
+            let choices = if changed {
+                themes(settings, roots)
+            } else {
+                available
+            };
+            (snapshot(settings, choices), icons)
+        }
+    };
+    if !continuation {
+        let theme = data["theme"].as_str().unwrap_or_default();
+        lookup.theme = (!icons.is_empty()).then(|| theme.to_owned());
+        lookup.dirs = if icons.is_empty() {
+            Vec::new()
+        } else {
+            icon_dirs(roots, theme)
+        };
+    }
+    // Reserve the response envelope (including a u64 ID), processed count
+    // and newline. Continue long URI lists without repeating the mutation.
+    let overhead = serde_json::to_vec(&data)
+        .map_err(|_| "Invalid theme metadata.")?
+        .len()
+        + 256;
+    let budget = crate::protocol::LIMIT
+        .checked_sub(overhead)
+        .ok_or("Theme metadata too large.")?;
+    let (paths, count) = resolve_batch(&lookup.dirs, &icons, budget);
+    data["icons"] = Value::Object(
+        paths
+            .into_iter()
+            .map(|(k, v)| (k, Value::String(v)))
+            .collect(),
+    );
+    data["processed"] = json!(count);
+    Ok(data)
+}
+
+pub async fn request(params: Value, lookup: &mut IconLookup) -> Result<Value, Error> {
     let request: Request =
         serde_json::from_value(params).map_err(|_| "Invalid font or icon request.")?;
     let icons = match &request {
-        Request::Read { icons } | Request::Apply { icons, .. } => icons,
+        Request::Read { icons } | Request::Apply { icons, .. } | Request::Icons { icons, .. } => {
+            icons
+        }
     };
     if icons.len() > 4096 || icons.iter().any(|s| !valid_theme(s)) {
         return Err("Invalid icon names.");
@@ -382,32 +489,24 @@ pub async fn request(params: Value) -> Result<Value, Error> {
     {
         return Err("Choose a valid font, size (8–20 pt), and installed icon theme.");
     }
-    tokio::task::spawn_blocking(move || {
-        let roots = icon_roots();
-        let settings = settings(None)?;
-        match request {
-            Request::Read { icons } => Ok(snapshot(&settings, &roots, &icons)),
-            Request::Apply {
-                family,
-                size,
-                theme,
-                icons,
-            } => {
-                if !themes(&settings, &roots).contains_key(&theme) {
-                    return Err("The selected icon theme is no longer installed. Reopen Color Scheme to reload choices.");
-                }
-                apply(&settings, &runtime::config_home(), &family, size, &theme)?;
-                Ok(snapshot(&settings, &roots, &icons))
-            }
-        }
+    let mut active = std::mem::take(lookup);
+    let (result, next) = tokio::task::spawn_blocking(move || {
+        let result = settings(None)
+            .and_then(|settings| resolve_style(&settings, &icon_roots(), request, &mut active));
+        (result, active)
     })
     .await
-    .map_err(|_| "Fonts and icons could not be updated.")?
+    .map_err(|_| "Fonts and icons could not be updated.")?;
+    *lookup = next;
+    result
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<String, String> {
+        resolve_batch(&icon_dirs(roots, theme), icons, crate::protocol::LIMIT).0
+    }
     #[test]
     fn installed_hidden_default_and_current_themes_remain_selectable() {
         let backend = gio::memory_settings_backend_new();
@@ -430,7 +529,7 @@ mod tests {
         assert_eq!(choices.get(default).unwrap(), default);
         assert_eq!(choices["FixtureCurrent"], "FixtureCurrent");
         assert!(!choices.contains_key("FixtureInherited"));
-        let style = snapshot(&settings, &roots, &[]);
+        let style = snapshot(&settings, choices);
         assert!(
             style["themes"]
                 .as_array()
@@ -539,7 +638,162 @@ mod tests {
             json!({"action":"apply","family":"Injected\nkey=value","size":12,"theme":"Adwaita","icons":[]}),
             json!({"action":"apply","family":"Sans","size":99,"theme":"Adwaita","icons":[]}),
         ] {
-            assert!(request(value).await.is_err());
+            assert!(request(value, &mut IconLookup::default()).await.is_err());
+        }
+    }
+
+    #[test]
+    fn continuation_checks_theme_and_bounds_expanded_urls() {
+        let backend = gio::memory_settings_backend_new();
+        let settings = settings(Some(&backend)).unwrap();
+        settings.set_string("icon-theme", "Fixture").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mut root = dir.path().to_owned();
+        for _ in 0..5 {
+            root.push(" ".repeat(200));
+        }
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("灯.svg"), "svg").unwrap();
+        let names: Vec<_> = (0..4096).map(|i| format!("灯-{i}")).collect();
+        let mut lookup = IconLookup::default();
+        let roots = [root];
+        let mut start = 0;
+        while start < names.len() {
+            let icons = names[start..].to_vec();
+            let request = if start == 0 {
+                Request::Read { icons }
+            } else {
+                Request::Icons {
+                    theme: "Fixture".into(),
+                    icons,
+                }
+            };
+            let data = resolve_style(&settings, &roots, request, &mut lookup).unwrap();
+            let count = data["processed"].as_u64().unwrap() as usize;
+            assert!(count > 0 && count < names.len());
+            assert_eq!(data["icons"].as_object().unwrap().len(), count);
+            assert!(serde_json::to_vec(&data).unwrap().len() + 100 < crate::protocol::LIMIT);
+            start += count;
+        }
+        settings.set_string("icon-theme", "Changed").unwrap();
+        assert!(
+            resolve_style(
+                &settings,
+                &roots,
+                Request::Icons {
+                    theme: "Fixture".into(),
+                    icons: names
+                },
+                &mut lookup
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn ordered_directories_and_batch_local_fallbacks() {
+        let dir = tempfile::tempdir().unwrap();
+        let roots = ["user", "system"].map(|r| dir.path().join(r));
+        for root in &roots {
+            for sub in ["small", "scalable", "fixed"] {
+                std::fs::create_dir_all(root.join("Fixture").join(sub)).unwrap();
+            }
+        }
+        let user = roots[0].join("Fixture");
+        let system = roots[1].join("Fixture");
+        std::fs::write(system.join("index.theme"),"[Icon Theme]\nDirectories=small,scalable,fixed,missing,../unsafe\nScaledDirectories=scalable\n[small]\nSize=16\n[scalable]\nType=Scalable\nMinSize=32\nMaxSize=64\n[fixed]\nSize=24\nScale=2\n").unwrap();
+        let dirs = icon_dirs(&roots, "Fixture");
+        assert_eq!(
+            dirs[..6],
+            ["scalable", "fixed", "small"]
+                .map(|d| [user.join(d), system.join(d)])
+                .concat()
+        );
+        assert_eq!(dirs.iter().filter(|p| p.ends_with("scalable")).count(), 2);
+        for name in ["fixed/app.svg", "scalable/app.svg", "small/app.svg"] {
+            std::fs::write(system.join(name), "svg").unwrap();
+        }
+        for ext in ["xpm", "png"] {
+            std::fs::write(user.join(format!("scalable/app.{ext}")), ext).unwrap();
+        }
+        let names = ["app-one", "app-two", "velaLate-a", "velaLate-b"].map(String::from);
+        let first = resolve_icons(&roots, "Fixture", &names);
+        assert_eq!(first.len(), 2);
+        assert!(first["app-one"].ends_with("/user/Fixture/scalable/app.png"));
+        assert_eq!(first["app-one"], first["app-two"]);
+        std::fs::create_dir(user.join("missing")).unwrap();
+        std::fs::write(user.join("missing/velaLate.xpm"), "xpm").unwrap();
+        std::fs::write(user.join("scalable/app.svg"), "svg").unwrap();
+        let next = resolve_icons(&roots, "Fixture", &names);
+        assert!(next["app-one"].ends_with("/scalable/app.svg"));
+        assert!(next["velaLate-b"].ends_with("/missing/velaLate.xpm"));
+    }
+
+    #[test]
+    fn sparse_theme_workloads() {
+        use rustix::time::{ClockId, clock_gettime};
+        let dir = tempfile::tempdir().unwrap();
+        let roots = ["user", "local", "system"].map(|r| dir.path().join(r));
+        let theme = roots[2].join("Sparse");
+        let dirs: Vec<_> = (0..20).map(|i| format!("apps{i}")).collect();
+        for name in dirs.iter().step_by(5) {
+            std::fs::create_dir_all(theme.join(name)).unwrap();
+        }
+        std::fs::write(
+            theme.join("index.theme"),
+            format!(
+                "[Icon Theme]\nDirectories={}\nScaledDirectories=apps0\n",
+                dirs.join(",")
+            ),
+        )
+        .unwrap();
+        let hits: Vec<_> = (0..128).map(|i| format!("velaFixture{i}")).collect();
+        for (i, name) in hits.iter().enumerate() {
+            std::fs::write(theme.join(format!("apps{}/{name}.png", i % 4 * 5)), "png").unwrap();
+        }
+        let cpu = || {
+            let t = clock_gettime(ClockId::ProcessCPUTime);
+            t.tv_sec * 1_000_000 + t.tv_nsec / 1000
+        };
+        let measure = std::env::var_os("VELA_ICON_BENCH").is_some();
+        for stride in [1, 2, 129] {
+            let names: Vec<_> = hits
+                .iter()
+                .enumerate()
+                .map(|(i, name)| {
+                    if (i + 1) % stride == 0 {
+                        name.clone()
+                    } else {
+                        format!("velaMissing-{i}")
+                    }
+                })
+                .collect();
+            let mut samples = Vec::new();
+            for i in 0..if measure { 23 } else { 1 } {
+                let start = std::time::Instant::now();
+                let before = cpu();
+                let found = resolve_icons(&roots, "Sparse", &names);
+                let used = cpu() - before;
+                if i >= 3 {
+                    samples.push((start.elapsed().as_micros(), used));
+                }
+                assert_eq!(found.len(), 128 / stride);
+                for (i, name) in hits.iter().enumerate() {
+                    if (i + 1) % stride == 0 {
+                        assert!(found[name].ends_with(&format!("/apps{}/{name}.png", i % 4 * 5)));
+                    }
+                }
+            }
+            if measure {
+                samples.sort();
+                println!(
+                    "{} hits: wall median/p95 us {}/{}, total CPU us {}",
+                    128 / stride,
+                    samples[10].0,
+                    samples[18].0,
+                    samples.iter().map(|v| v.1).sum::<i64>()
+                );
+            }
         }
     }
 }

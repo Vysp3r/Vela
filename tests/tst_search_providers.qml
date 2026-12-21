@@ -18,6 +18,21 @@ TestCase {
         verify(Providers.search("settings").length <= 12);
         compare(Providers.search("unrelated missing thing").length, 0);
     }
+    function test_sharedRecords() {
+        verify(Object.isFrozen(Catalog.actions()));
+        for (const entry of Catalog.actions()) {
+            verify(Object.isFrozen(entry));
+            verify(Object.isFrozen(entry.fields.nameWords));
+        }
+        const result = Destinations.search("monitors")[0];
+        result.anchor = "changed";
+        compare(Destinations.search("monitors")[0].anchor,"displayOverview");
+        const entry = {name:"Éditeur",id:"éditeur",keywords:["RÉDIGER"],categories:["Création"]};
+        const fields = Search.normalize(entry,"Writer");
+        for (const query of ["éditeur","writer","rédiger","création","wri édi"])
+            compare(Search.search([fields],query)[0],entry);
+        compare(Search.search([fields],"x".repeat(201)).length,0);
+    }
     function test_removedProviders() {
         for (const query of ["2+3*4", "10 km to mi", "emoji heart", "symbol degree", ":smile:"])
             compare(Providers.search(query).length, 0, query);
@@ -31,6 +46,45 @@ TestCase {
         compare(result.filter(e => e.destination === "displays").length, 1);
         result = Search.merge(Search.ranked([Search.normalize(exactApp, exactApp.name)], "monitors"), actions, "monitors");
         compare(result[0].id, "monitors");
+    }
+    function test_stableMerge() {
+        const apps = Array.from({length:65}, (_,i) => ({name:"Power",id:"item-"+i}));
+        for (const input of [apps, apps.slice().reverse()]) {
+            const index = input.map(e => Search.normalize(e,e.name));
+            const entries = Providers.search("power").concat(Catalog.actions());
+            const matches = Search.ranked(index,"power");
+            for (const actions of [entries, entries.slice().reverse()]) {
+                const result = Search.merge(matches,actions,"power");
+                compare(result.slice(0,40).map(e=>e.id).join(), input.slice(0,40).map(e=>e.id).join());
+                compare(result[40].anchor,"powerProfiles");
+                compare(result.filter(e=>e.destination === "power").length,1);
+            }
+        }
+        for (const [query,anchor] of [["night light","nightLightEnabled"],["monitors","displayOverview"],
+                ["resolution","displayResolution"],["icon theme","iconThemeCombo"],["battery charge limits","batteryChargeLimits"]]) {
+            const entries = Providers.search(query).concat(Catalog.actions());
+            compare(Search.merge([],entries,query)[0].anchor,anchor,query);
+            compare(Search.merge([],entries.reverse(),query)[0].anchor,anchor,query);
+        }
+    }
+    function test_mergeOracle() {
+        // Full sort with explicit offsets, followed by canonical deduplication.
+        const entries = [
+            {kind:"action",name:"Power",destination:"power",searchRank:80},
+            {kind:"action",name:"Power profile",destination:"power",provider:"settings",anchor:"powerProfiles",searchRank:80},
+            {kind:"action",name:"Sound",destination:"sound",searchRank:100},
+            {kind:"action",name:"Input",destination:"sound",provider:"settings",anchor:"audioViewHint",searchRank:30},
+            {kind:"action",name:"Lock session",action:"lock",searchRank:60}
+        ];
+        const apps = Array.from({length:40}, (_,i) => ({entry:{id:String(i),name:"App"},rank:100-20*Math.floor(i/10)}));
+        const all = apps.concat(entries.map(entry=>({entry,rank:entry.searchRank})));
+        const ordered = all.map((m,i)=>({entry:m.entry,rank:m.rank,i:i})).sort((a,b)=> b.rank-a.rank
+            || Number(!!a.entry.kind)-Number(!!b.entry.kind)
+            || Number(!!b.entry.anchor)-Number(!!a.entry.anchor)
+            || a.entry.name.localeCompare(b.entry.name) || a.i-b.i);
+        const key = e => e.id || e.destination || e.action;
+        const expected = ordered.map(m=>m.entry).filter((e,i,list)=>list.findIndex(x=>key(x)===key(e))===i);
+        compare(Search.merge(apps,entries,"power").map(e=>e.name+key(e)).join(),expected.map(e=>e.name+key(e)).join());
     }
     function test_wordAndTypoMatching() {
         const app = {id:"org.example.editor", name:"Visual.Studio-Code"};
@@ -50,6 +104,31 @@ TestCase {
         compare(Search.ranked(aliased, "studio editor")[0].rank, 100);
         compare(Search.ranked(aliased, "visual.studio-code")[0].rank, 100);
         compare(Search.ranked(aliased, "editor visual")[0].rank, 55);
+    }
+    function test_editDistanceReference() {
+        // Construct the one-edit neighbourhood independently of the hot loop.
+        function deletesTo(longer, shorter) {
+            for (let i=0; i<longer.length; ++i)
+                if (longer.slice(0,i) + longer.slice(i+1) === shorter) return true;
+            return false;
+        }
+        function reference(a,b) {
+            if (a.length < 4 || a === b) return false;
+            if (a.length !== b.length) return deletesTo(a,b) || deletesTo(b,a);
+            for (let i=0;i<a.length;i++) {
+                if (a.slice(0,i)+b[i]+a.slice(i+1) === b) return true;
+                if (i+1 < a.length && a.slice(0,i)+a[i+1]+a[i]+a.slice(i+2) === b) return true;
+            }
+            return false;
+        }
+        for (const a of ["app","test","abca","éditeur","💡light","書き込み"]) {
+            for (let i=0;i<=a.length;i++) {
+                const prefix = a.slice(0,i), rest = a.slice(i);
+                for (const b of [a, prefix+"x"+rest, prefix+rest.slice(1), prefix+"x"+rest.slice(1),
+                        prefix+rest.slice(0,2).split("").reverse().join("")+rest.slice(2), prefix+"xx"+rest.slice(2)])
+                    compare(Search.near(a,b),reference(a,b));
+            }
+        }
     }
     // Full-sort oracle checks the bounded path across ranks, ties and fuzzy fallback.
     function test_boundedRanking() {

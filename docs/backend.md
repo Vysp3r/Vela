@@ -108,8 +108,14 @@ A stalled stdout writer exits after five seconds, causing supervisor recovery ra
 unbounded growth or silent loss of replacement events. Audio has eight queued requests
 and one active request, with a 25-second deadline starting at admission, including queue
 and reconnect time. Expired work is rejected before mutation. Cancellation/timeout drops
-client operations and stops issuing further moves. QML limits requests to 64K characters,
-eight callbacks and a 30-second response deadline; it fails callbacks on transport loss.
+client operations and stops issuing further moves. QML and Rust limit compact JSON parameters to 65,536 UTF-8 bytes. The separate
+1 MiB frame limit includes the envelope and newline. QML accepts eight pending
+callbacks with a 30-second deadline and fails them on transport loss.
+`Backend.send` returns a positive ID on admission or a negative rejection code
+(decoded by `Backend.rejection`). Rejected callbacks run synchronously and never
+enter the pending map. Scoped operations wait for the initial handshake, then
+finish immediately on rejection, releasing their subscription before reporting
+completion. A busy operation refuses a second start without taking ownership.
 
 ## Build and retained implementations
 
@@ -158,6 +164,16 @@ immediately after sending. It waits for subscription replay to finish after a ha
 | `display_reads` | `display.snapshot` | `{}`; full existing display snapshot in response `data` |
 | `display_reads` | `display.preview` | Accepts `{}` or `{revision}`. Returns `data.revision` and `data.windows` with current window addresses, icon identities, workspaces and geometry. A matching revision returns `data.unchanged: true` with the revision. |
 | `brightness` | `brightness.request` | `{action:"read"}` or `{action:"write",name,token,percent}`; existing result shape |
+
+Large icon catalogues use a single desktop_style subscription. The first
+read/apply supplies metadata once. Further `appearance.style` requests use
+`{action:"icons",theme,icons}` on that subscription. They require the original
+theme to remain current. Each reply's `processed` counts consumed names,
+including misses, so long encoded file URIs can shorten a page. The client
+advances by this count and publishes the map only after the last page. A
+failed continuation preserves the previous map. Successful settings writes
+are saved once even if a later icon lookup fails. A fresh read/apply replaces
+the worker's directory snapshot. Disconnect recovery retries reads only.
 
 The preview revision hashes the ordered fields that reach QML. Titles and other unused
 compositor fields do not affect it. The UI keeps its current preview objects after an
@@ -243,7 +259,7 @@ coverage in QML; DPMS retains compositor frame scheduling.
 
 ## Local diagnostics
 
-About → Copy diagnostics exports only allowlisted build identity, transport status,
+About → Copy diagnostics builds the report on demand and exports only allowlisted build identity, transport status,
 fixed subsystem names/statuses, pending callback and active scoped-operation counts,
 and a session-local successful-reconnection counter capped at one million. Unsubscribed modules show
 Inactive; subscribed modules distinguish Starting, Available and Reconnecting.

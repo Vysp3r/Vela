@@ -4,6 +4,25 @@ use serde_json::{Value, json};
 use tokio::io::{AsyncBufRead, AsyncBufReadExt};
 use tokio::sync::mpsc;
 pub const LIMIT: usize = 1024 * 1024;
+pub const PARAM_LIMIT: usize = 64 * 1024;
+
+// Count compact JSON bytes without retaining another copy of request secrets.
+pub fn valid_params(params: &Value) -> bool {
+    struct Budget(usize);
+    impl std::io::Write for Budget {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0 = self
+                .0
+                .checked_sub(buf.len())
+                .ok_or(std::io::ErrorKind::InvalidData)?;
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    serde_json::to_writer(Budget(PARAM_LIMIT), params).is_ok()
+}
 pub type Output = mpsc::Sender<Value>;
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -49,11 +68,9 @@ pub async fn emit(out: &Output, value: Value) -> Result<(), ()> {
         .map_err(|_| ())
 }
 pub async fn state(out: &Output, subsystem: &str, data: Value) -> Result<(), ()> {
-    emit(
-        out,
-        json!({"v":1,"type":"state","subsystem":subsystem,"data":data}),
-    )
-    .await
+    let mut frame = json!({"v":1,"type":"state","subsystem":subsystem});
+    frame["data"] = data;
+    emit(out, frame).await
 }
 pub async fn status(out: &Output, subsystem: &str, ready: bool) -> Result<(), ()> {
     emit(out, if ready {json!({"v":1,"type":"ready","subsystem":subsystem})}
@@ -62,6 +79,51 @@ pub async fn status(out: &Output, subsystem: &str, ready: bool) -> Result<(), ()
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn json_byte_limits_include_escaping_and_frame_newline() {
+        for (text, width) in [
+            ("x", 1),
+            ("é", 2),
+            ("界", 3),
+            ("💡", 4),
+            ("\n", 2),
+            ("\0", 6),
+            ("\"", 2),
+        ] {
+            let length = PARAM_LIMIT - 2;
+            let value = text.repeat(length / width) + &"x".repeat(length % width);
+            assert!(valid_params(&json!(value)));
+            assert!(!valid_params(&json!(value + "x")));
+        }
+        let mut exact = vec![b'a'; LIMIT - 1];
+        exact.push(b'\n');
+        assert_eq!(
+            frame(&mut exact.as_slice()).await.unwrap().unwrap().len(),
+            LIMIT
+        );
+        exact.insert(0, b'a');
+        assert_eq!(frame(&mut exact.as_slice()).await, Err("frame_too_large"));
+    }
+    #[tokio::test]
+    async fn outbound_frames_move_the_owned_payload() {
+        let (out, mut frames) = mpsc::channel(1);
+        for response in [false, true] {
+            let data = json!({"items":["x".repeat(64 * 1024)]});
+            let original = data["items"][0].as_str().unwrap().as_ptr();
+            if response {
+                crate::runtime::reply(&out, 7, Ok(data)).await;
+            } else {
+                state(&out, "network", data).await.unwrap();
+            }
+            let frame = frames.recv().await.unwrap();
+            assert_eq!(frame["type"], if response { "response" } else { "state" });
+            assert_eq!(
+                frame["data"]["items"][0].as_str().unwrap().as_ptr(),
+                original
+            );
+        }
+    }
+
     #[tokio::test]
     async fn partial_and_eof() {
         use tokio::io::AsyncWriteExt;

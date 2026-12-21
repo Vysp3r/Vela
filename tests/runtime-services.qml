@@ -91,6 +91,17 @@ ShellRoot {
                     require(!desktop.error && prefs.styleSaves === 1, "Desktop font/icon application failed: " + desktop.error);
                     require(prefs.fontPointSize === 12 && prefs.iconTheme === "VelaTest", "Desktop choices not retained");
                     require(String(desktop.iconPaths["vela-test-style"]).endsWith("/VelaTest/48/apps/vela-test-style.svg"), "Selected theme icon not resolved");
+                    const names = Array.from({length:4096}, (_,i) => "vela-test-style-" + "界".repeat(55) + i);
+                    desktop.begin({action:"read"}, names, true);
+                    step++;
+                } else if (step === 8 && !desktop.busy) {
+                    require(!desktop.error && Object.keys(desktop.iconPaths).length === 4096,
+                        "Batched icon lookup failed: " + desktop.error);
+                    const last = "vela-test-style-" + "界".repeat(55) + "4095";
+                    require(desktop.iconPaths[last].endsWith("/VelaTest/48/apps/vela-test-style.svg"),
+                        "Last page lost its hyphenated fallback");
+                    require(prefs.styleSaves === 1 && !Backend.subscribers.desktop_style,
+                        "An icon continuation saved settings or retained a subscription");
                     console.log("RUNTIME_QML_PASS"); Qt.quit();
                 }
             } catch (error) { console.log("RUNTIME_QML_FAIL",error); Qt.quit(); }

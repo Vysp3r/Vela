@@ -2,17 +2,15 @@
 
 function normalize(entry, displayName) {
     const name = displayName.toLowerCase();
-    const originalName = entry.name || "";
-    const fields = {entry: entry, displayName: displayName,
-        name: name, originalName: originalName === displayName ? name : originalName.toLowerCase(),
-        generic: (entry.genericName || "").toLowerCase(), id: (entry.id || "").toLowerCase(),
-        keywords: (entry.keywords || []).join(" ").toLowerCase(),
-        categories: (entry.categories || []).join(" ").toLowerCase()};
-    fields.names = fields.name === fields.originalName ? [fields.name] : [fields.name, fields.originalName];
-    const names = fields.names.join(" ");
-    fields.nameWords = names.split(/[\s._-]+/);
-    fields.haystack = [names, fields.generic, fields.keywords, fields.categories].join(" ");
-    return fields;
+    const original = entry.name || "";
+    const alias = original && original !== displayName ? original.toLowerCase() : "";
+    const names = alias && alias !== name ? name + " " + alias : name;
+    const generic = (entry.genericName || "").toLowerCase();
+    const keywords = entry.keywords, categories = entry.categories;
+    return {entry, displayName, name, alias, generic, id:(entry.id || "").toLowerCase(),
+        nameWords:names.split(/[\s._-]+/),
+        haystack:names + " " + generic + " " + (keywords ? keywords.join(" ").toLowerCase() : "")
+            + " " + (categories ? categories.join(" ").toLowerCase() : "")};
 }
 
 // One insertion, deletion, substitution or adjacent transposition. Short queries
@@ -21,16 +19,16 @@ function near(a, b) {
     if (a.length < 4 || Math.abs(a.length - b.length) > 1) return false;
     if (a.length === b.length) {
         let i = 0;
-        while (i < a.length && a[i] === b[i]) i++;
+        while (i < a.length && a.charCodeAt(i) === b.charCodeAt(i)) i++;
         if (i === a.length) return false;
-        if (a[i] === b[i + 1] && a[i + 1] === b[i]) i++;
-        while (++i < a.length) if (a[i] !== b[i]) return false;
+        if (a.charCodeAt(i) === b.charCodeAt(i + 1) && a.charCodeAt(i + 1) === b.charCodeAt(i)) i++;
+        while (++i < a.length) if (a.charCodeAt(i) !== b.charCodeAt(i)) return false;
         return true;
     }
     const short = a.length < b.length ? a : b, long = a.length < b.length ? b : a;
     let i = 0, j = 0;
     while (i < short.length && j < long.length) {
-        if (short[i] === long[j]) { i++; j++; }
+        if (short.charCodeAt(i) === long.charCodeAt(j)) { i++; j++; }
         else if (i === j) j++;
         else return false;
     }
@@ -43,7 +41,8 @@ function matchNameWords(words, nameWords, fuzzy) {
         let match = false;
         for (let j = 0; j < nameWords.length; j++) {
             const name = nameWords[j];
-            if (name.startsWith(word) || (fuzzy && near(word, name))) {
+            // A single-word prefix already matched the literal name pass.
+            if ((words.length > 1 && name.startsWith(word)) || (fuzzy && near(word, name))) {
                 match = true;
                 break;
             }
@@ -56,17 +55,15 @@ function matchNameWords(words, nameWords, fuzzy) {
 function score(fields, query, fuzzy, queryWords) {
     if (!queryWords) query = query.trim().toLowerCase();
     if (!query || query.length > 200) return 0;
-    const names = fields.names || [fields.name || "", fields.originalName || ""];
-    if (fields.id === query || names.includes(query)) return 100;
-    for (let i = 0; i < names.length; i++) if (names[i].startsWith(query)) return 80;
-    for (let i = 0; i < names.length; i++) if (names[i].includes(query)) return 60;
+    const name = fields.name, alias = fields.alias;
+    if (fields.id === query || name === query || alias === query) return 100;
+    if (name.startsWith(query) || (alias && alias.startsWith(query))) return 80;
+    if (name.includes(query) || (alias && alias.includes(query))) return 60;
     const words = queryWords || query.split(/\s+/);
-    // A single word matching a name token already matched the name substring.
-    const nameWords = words.length > 1 || fuzzy
-        ? fields.nameWords || names.join(" ").split(/[\s._-]+/) : null;
-    if (words.length > 1 && matchNameWords(words, nameWords, false)) return 55;
-    if ((fields.generic || "").includes(query)) return 45;
-    const haystack = fields.haystack || names.concat([fields.generic || "", fields.keywords || "", fields.categories || ""]).join(" ");
+    if (words.length > 1 && matchNameWords(words, fields.nameWords, false)) return 55;
+    if (fields.generic.includes(query)) return 45;
+    const haystack = fields.haystack;
+    if (words.length === 1 && !fuzzy) return haystack.includes(query) ? 30 : 0;
     let literal = true;
     for (let i = 0; i < words.length; i++) {
         if (!haystack.includes(words[i])) {
@@ -75,7 +72,7 @@ function score(fields, query, fuzzy, queryWords) {
         }
     }
     if (literal) return 30;
-    if (fuzzy && matchNameWords(words, nameWords, true)) return 10;
+    if (fuzzy && matchNameWords(words, fields.nameWords, true)) return 10;
     return 0;
 }
 
@@ -121,20 +118,40 @@ function compareMatch(rank, label, entry, other) {
 }
 function search(index, query) { return ranked(index, query).map(match => match.entry); }
 
+function staticFields(title, description, keywords) {
+    const name = title.toLowerCase().replace(/^open /, "");
+    const generic = (description || "").toLowerCase();
+    return Object.freeze({name, generic, nameWords:Object.freeze(name.split(/[\s._-]+/)),
+        haystack:name + " " + generic + " " + (keywords || "").toLowerCase()});
+}
+
 function entryScore(entry, query) {
-    return entry.searchRank || score({names:entry.searchNames, name: (entry.name || "").toLowerCase().replace(/^open /, ""),
-        generic: (entry.genericName || "").toLowerCase(), keywords: entry.keywords || ""}, entry.kind === "action" ? query.replace(/^open\s+/, "") : query, false);
+    return entry.searchRank || score(entry.fields || staticFields(entry.name, entry.genericName, entry.keywords),
+        entry.kind === "action" ? query.replace(/^open\s+/, "") : query, false);
 }
 function merge(apps, entries, query) {
-    const matches = apps.concat(entries.map(entry => ({entry: entry, rank: entryScore(entry, query)})))
-        .filter(match => match.rank > 0).sort(order);
-    const seen = new Set();
-    return matches.filter(match => {
-        const e = match.entry;
-        // A matching control and a generic shortcut share one canonical editor.
-        const key = e.destination ? "settings:" + e.destination
-            : e.kind === "action" ? "action:" + (e.page || e.action) : "app:" + e.id;
-        if (seen.has(key)) return false;
-        seen.add(key); return true;
-    }).map(match => match.entry);
+    // Pick the canonical result before alphabetizing unrelated destinations.
+    const best = new Map();
+    for (let i = 0; i < entries.length; ++i) {
+        const entry = entries[i];
+        const rank = entryScore(entry, query);
+        if (!rank) continue;
+        const key = entry.destination ? "settings:" + entry.destination : "action:" + (entry.page || entry.action);
+        const previous = best.get(key);
+        const precision = entry.anchor ? 2 : entry.provider ? 1 : 0;
+        if (!previous || rank > previous.rank || (rank === previous.rank && precision > previous.precision))
+            best.set(key, {entry, rank, precision, position:i});
+    }
+    const actions = Array.from(best.values()).sort((a,b) => order(a,b) || a.position - b.position);
+    // Apps already have stable catalogue order and win rank ties.
+    const result = [], seen = new Set();
+    let i = 0;
+    for (const app of apps) {
+        if (seen.has(app.entry.id)) continue;
+        seen.add(app.entry.id);
+        while (i < actions.length && actions[i].rank > app.rank) result.push(actions[i++].entry);
+        result.push(app.entry);
+    }
+    while (i < actions.length) result.push(actions[i++].entry);
+    return result;
 }
