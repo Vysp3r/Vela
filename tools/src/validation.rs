@@ -234,6 +234,15 @@ fn suites(root: &Path, mode: Mode, logs: &Path, inventory: Inventory) -> Result<
     };
     let mut base = Vec::from(rust());
     base.push(native("qml-lint", &["lint"], 180));
+    base.push(Suite::new(
+        "launcher-bindings",
+        &[
+            "bash",
+            "tests/benchmark-launcher.sh",
+            "LauncherBindings::test_lifetime",
+        ],
+        45,
+    ));
     for name in ["install.sh", "update.sh", "uninstall.sh", "desktop.sh"] {
         base.push(Suite::new(
             format!("syntax-{name}"),
