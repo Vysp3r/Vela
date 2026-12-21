@@ -25,10 +25,12 @@ ShellRoot {
             property var request: ({})
             signal response(double id, bool ok, string error, var data)
             signal unavailable(string name)
-            function beginOperation() {}
-            function endOperation() {}
-            function acquire(name) {}
-            function release(name) {}
+            property int operations: 0
+            property int subscriptions: 0
+            function beginOperation() { operations++; }
+            function endOperation() { operations--; }
+            function acquire(name) { subscriptions++; }
+            function release(name) { subscriptions--; }
             function send(method, parameters) { request = parameters; return ++serial; }
         }
         Component {
@@ -89,6 +91,76 @@ ShellRoot {
         }
         function frame(type, subsystem, extra) {
             Backend.receive(JSON.stringify(Object.assign({v:1, type:type, subsystem:subsystem}, extra || {})));
+        }
+        function test_iconBatches() {
+            const service = styleService.createObject(this);
+            const entries = Array.from({length:4100}, (_,i) => ({icon:"界".repeat(62) + '"' + i}));
+            const names = service.icons([{icon:"界".repeat(67)}, {icon:" "}, {icon:"../bad"}, entries[0]].concat(entries));
+            compare(names.length,4096);
+            compare(names[0],entries[0].icon);
+            const original = service.iconPaths;
+            const writes = stylePreferences.writes;
+            const data = {family:"Sans",size:11,theme:"A",themes:[{id:"A"}]};
+            service.begin({action:"apply",family:"Sans",size:11,theme:"A"},names,true);
+            let offset = 0, requests = 0;
+            while (service.busy && requests < 30) {
+                const params = styleBackend.request;
+                compare(params.action,requests ? "icons" : "apply");
+                verify(Backend.utf8Bytes(JSON.stringify(params)) <= 65536);
+                compare(params.icons[0],names[offset]);
+                compare(styleBackend.operations,1);
+                verify(service.iconPaths === original);
+                const count = requests ? params.icons.length : 17;
+                // Return a partial first page and leave every other icon missing.
+                const paths = {};
+                for (let j=0;j<count;j++) if ((offset+j)%2 === 0) paths[params.icons[j]] = "file:///"+(offset+j);
+                styleBackend.response(styleBackend.serial,true,"",Object.assign({icons:paths,processed:count},data));
+                offset += count;
+                requests++;
+            }
+            verify(requests > 1 && !service.busy);
+            compare(offset,names.length);
+            compare(Object.keys(service.iconPaths).length,2048);
+            compare(service.iconPaths[names[4094]],"file:///4094");
+            compare(stylePreferences.writes,writes+1);
+            const committed = service.iconPaths;
+            function partial() {
+                service.begin({action:"read"},names,true);
+                styleBackend.response(styleBackend.serial,true,"",Object.assign({icons:{partial:"bad"}},data));
+                verify(service.busy);
+            }
+            partial();
+            styleBackend.response(styleBackend.serial,false,"Failed",{});
+            verify(service.iconPaths === committed);
+            partial();
+            styleBackend.response(styleBackend.serial,true,"",{theme:"B",icons:{wrong:"bad"}});
+            verify(!service.busy && service.iconPaths === committed);
+            partial();
+            service.refresh(true);
+            service.refresh(true);
+            const stale = styleBackend.serial;
+            styleBackend.response(stale,true,"",data);
+            tryCompare(styleBackend,"serial",stale+1);
+            styleBackend.response(stale,true,"",data);
+            verify(service.busy && service.iconPaths === committed);
+            styleBackend.response(styleBackend.serial,true,"",Object.assign({icons:{fresh:"url"}},data));
+            compare(service.iconPaths.fresh,"url");
+            partial();
+            styleBackend.ready = false;
+            styleBackend.unavailable("desktop_style");
+            verify(!service.busy && service.retryRead);
+            compare(styleBackend.subscriptions,0);
+            styleBackend.ready = true;
+            tryCompare(service,"busy",true);
+            compare(styleBackend.request.action,"read");
+            styleBackend.response(styleBackend.serial,true,"",Object.assign({icons:{}},data));
+            compare(styleBackend.operations,0);
+            compare(styleBackend.subscriptions,0);
+            partial();
+            service.destroy();
+            wait(0);
+            compare(styleBackend.operations,0);
+            compare(styleBackend.subscriptions,0);
         }
         function test_healthAndRedaction() {
             Backend.monitor.recordDiagnostic("/SECRET/vela-backend: error while loading shared libraries: libexample.so.3: cannot open shared object file");
@@ -246,6 +318,7 @@ ShellRoot {
                 checks.test_reentrantRejection(); checks.cleanup();
                 checks.test_callbacksAndRecovery(); checks.cleanup();
                 checks.test_style_service_clears_finished_progress_and_stale_notice(); checks.cleanup();
+                checks.test_iconBatches(); checks.cleanup();
                 console.log("DIAGNOSTICS_PASS");
             } catch (error) { console.error("DIAGNOSTICS_FAIL", error); }
             Qt.quit();

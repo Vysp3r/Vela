@@ -267,10 +267,13 @@ pub fn installed(name: &str) -> bool {
     }
 }
 pub async fn run(name: &'static str, _out: Output, mut requests: mpsc::Receiver<Work>) {
+    let mut icon_lookup = crate::desktop_style::IconLookup::default();
     while let Some(work) = requests.recv().await {
         let operation = async {
             match name {
-                "desktop_style" => crate::desktop_style::request(work.request.params).await,
+                "desktop_style" => {
+                    crate::desktop_style::request(work.request.params, &mut icon_lookup).await
+                }
                 "appearance" => crate::appearance::set(work.request.params).await,
                 "network_actions" => crate::network_actions::action(work.request.params).await,
                 "audio_actions" => crate::audio::action(work.request.params).await,

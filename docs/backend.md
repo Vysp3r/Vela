@@ -165,6 +165,16 @@ immediately after sending. It waits for subscription replay to finish after a ha
 | `display_reads` | `display.preview` | Accepts `{}` or `{revision}`. Returns `data.revision` and `data.windows` with current window addresses, icon identities, workspaces and geometry. A matching revision returns `data.unchanged: true` with the revision. |
 | `brightness` | `brightness.request` | `{action:"read"}` or `{action:"write",name,token,percent}`; existing result shape |
 
+Large icon catalogues use a single desktop_style subscription. The first
+read/apply supplies metadata once. Further `appearance.style` requests use
+`{action:"icons",theme,icons}` on that subscription. They require the original
+theme to remain current. Each reply's `processed` counts consumed names,
+including misses, so long encoded file URIs can shorten a page. The client
+advances by this count and publishes the map only after the last page. A
+failed continuation preserves the previous map. Successful settings writes
+are saved once even if a later icon lookup fails. A fresh read/apply replaces
+the worker's directory snapshot. Disconnect recovery retries reads only.
+
 The preview revision hashes the ordered fields that reach QML. Titles and other unused
 compositor fields do not affect it. The UI keeps its current preview objects after an
 unchanged response. It continues the visible-only refresh cadence for resize and reflow.

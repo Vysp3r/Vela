@@ -15,6 +15,10 @@ enum Request {
     Read {
         icons: Vec<String>,
     },
+    Icons {
+        theme: String,
+        icons: Vec<String>,
+    },
     Apply {
         family: String,
         size: f64,
@@ -184,20 +188,29 @@ fn find_icon(dirs: &[PathBuf], name: &str) -> Option<String> {
     None
 }
 
-fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<String, String> {
+#[derive(Default)]
+pub struct IconLookup {
+    theme: Option<String>,
+    dirs: Vec<PathBuf>,
+}
+
+fn resolve_batch(
+    dirs: &[PathBuf],
+    icons: &[String],
+    mut budget: usize,
+) -> (BTreeMap<String, String>, usize) {
     let mut resolved = BTreeMap::new();
-    if icons.is_empty() {
-        return resolved;
-    }
-    let dirs = icon_dirs(roots, theme);
     let mut lookups = HashMap::new();
-    for icon in icons {
+    for (index, icon) in icons.iter().enumerate() {
         let mut name = icon.as_str();
         loop {
-            if let Some(uri) = lookups
-                .entry(name)
-                .or_insert_with(|| find_icon(&dirs, name))
-            {
+            if let Some(uri) = lookups.entry(name).or_insert_with(|| find_icon(dirs, name)) {
+                // Validated names have no controls. GLib percent-encodes URI
+                // quotes and backslashes. Include quotes, colon and comma.
+                let Some(left) = budget.checked_sub(2 * icon.len() + uri.len() + 6) else {
+                    return (resolved, index);
+                };
+                budget = left;
                 resolved.insert(icon.clone(), uri.clone());
                 break;
             }
@@ -207,16 +220,16 @@ fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<S
             name = shorter;
         }
     }
-    resolved
+    (resolved, icons.len())
 }
-fn snapshot(settings: &gio::Settings, roots: &[PathBuf], icons: &[String]) -> Value {
+
+fn snapshot(settings: &gio::Settings, mut available: BTreeMap<String, String>) -> Value {
     let font = settings.string("font-name");
     let (family, size) = font
         .rsplit_once(' ')
         .and_then(|(family, size)| size.parse::<f64>().ok().map(|size| (family, size)))
         .unwrap_or((&font, 11.0));
     let theme = settings.string("icon-theme");
-    let mut available = themes(settings, roots);
     // Preserve a current, missing theme as a visible choice, without inventing an installed theme.
     available
         .entry(theme.to_string())
@@ -225,7 +238,7 @@ fn snapshot(settings: &gio::Settings, roots: &[PathBuf], icons: &[String]) -> Va
         .into_iter()
         .map(|(id, name)| json!({"id": id, "name": name}))
         .collect();
-    json!({"family":family,"size":size,"theme":theme.as_str(),"themes":themes,"icons":resolve_icons(roots, &theme, icons)})
+    json!({"family":family,"size":size,"theme":theme.as_str(),"themes":themes})
 }
 
 // Patch only named keys; retain other keys, comments, groups and palette choices.
@@ -378,11 +391,85 @@ fn apply(
     }
     result
 }
-pub async fn request(params: Value) -> Result<Value, Error> {
+fn resolve_style(
+    settings: &gio::Settings,
+    roots: &[PathBuf],
+    request: Request,
+    lookup: &mut IconLookup,
+) -> Result<Value, Error> {
+    let continuation = matches!(request, Request::Icons { .. });
+    let (mut data, icons) = match request {
+        Request::Icons { theme, icons } => {
+            if lookup.theme.as_ref() != Some(&theme) || settings.string("icon-theme") != theme {
+                return Err("Icon theme changed. Refresh appearance settings.");
+            }
+            (json!({"theme":theme}), icons)
+        }
+        Request::Read { icons } => (snapshot(settings, themes(settings, roots)), icons),
+        Request::Apply {
+            family,
+            size,
+            theme,
+            icons,
+        } => {
+            let available = themes(settings, roots);
+            if !available.contains_key(&theme) {
+                return Err(
+                    "The selected icon theme is no longer installed. Reopen Color Scheme to reload choices.",
+                );
+            }
+            // Only a different selection can change hidden-theme eligibility.
+            let changed = settings.string("icon-theme") != theme;
+            if serde_json::to_vec(&available).map_or(true, |v| {
+                v.len() + available.len() * 24 + 2048 > crate::protocol::LIMIT
+            }) {
+                return Err("Theme metadata too large.");
+            }
+            apply(settings, &runtime::config_home(), &family, size, &theme)?;
+            let choices = if changed {
+                themes(settings, roots)
+            } else {
+                available
+            };
+            (snapshot(settings, choices), icons)
+        }
+    };
+    if !continuation {
+        let theme = data["theme"].as_str().unwrap_or_default();
+        lookup.theme = (!icons.is_empty()).then(|| theme.to_owned());
+        lookup.dirs = if icons.is_empty() {
+            Vec::new()
+        } else {
+            icon_dirs(roots, theme)
+        };
+    }
+    // Reserve the response envelope (including a u64 ID), processed count
+    // and newline. Continue long URI lists without repeating the mutation.
+    let overhead = serde_json::to_vec(&data)
+        .map_err(|_| "Invalid theme metadata.")?
+        .len()
+        + 256;
+    let budget = crate::protocol::LIMIT
+        .checked_sub(overhead)
+        .ok_or("Theme metadata too large.")?;
+    let (paths, count) = resolve_batch(&lookup.dirs, &icons, budget);
+    data["icons"] = Value::Object(
+        paths
+            .into_iter()
+            .map(|(k, v)| (k, Value::String(v)))
+            .collect(),
+    );
+    data["processed"] = json!(count);
+    Ok(data)
+}
+
+pub async fn request(params: Value, lookup: &mut IconLookup) -> Result<Value, Error> {
     let request: Request =
         serde_json::from_value(params).map_err(|_| "Invalid font or icon request.")?;
     let icons = match &request {
-        Request::Read { icons } | Request::Apply { icons, .. } => icons,
+        Request::Read { icons } | Request::Apply { icons, .. } | Request::Icons { icons, .. } => {
+            icons
+        }
     };
     if icons.len() > 4096 || icons.iter().any(|s| !valid_theme(s)) {
         return Err("Invalid icon names.");
@@ -402,32 +489,24 @@ pub async fn request(params: Value) -> Result<Value, Error> {
     {
         return Err("Choose a valid font, size (8–20 pt), and installed icon theme.");
     }
-    tokio::task::spawn_blocking(move || {
-        let roots = icon_roots();
-        let settings = settings(None)?;
-        match request {
-            Request::Read { icons } => Ok(snapshot(&settings, &roots, &icons)),
-            Request::Apply {
-                family,
-                size,
-                theme,
-                icons,
-            } => {
-                if !themes(&settings, &roots).contains_key(&theme) {
-                    return Err("The selected icon theme is no longer installed. Reopen Color Scheme to reload choices.");
-                }
-                apply(&settings, &runtime::config_home(), &family, size, &theme)?;
-                Ok(snapshot(&settings, &roots, &icons))
-            }
-        }
+    let mut active = std::mem::take(lookup);
+    let (result, next) = tokio::task::spawn_blocking(move || {
+        let result = settings(None)
+            .and_then(|settings| resolve_style(&settings, &icon_roots(), request, &mut active));
+        (result, active)
     })
     .await
-    .map_err(|_| "Fonts and icons could not be updated.")?
+    .map_err(|_| "Fonts and icons could not be updated.")?;
+    *lookup = next;
+    result
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn resolve_icons(roots: &[PathBuf], theme: &str, icons: &[String]) -> BTreeMap<String, String> {
+        resolve_batch(&icon_dirs(roots, theme), icons, crate::protocol::LIMIT).0
+    }
     #[test]
     fn installed_hidden_default_and_current_themes_remain_selectable() {
         let backend = gio::memory_settings_backend_new();
@@ -450,7 +529,7 @@ mod tests {
         assert_eq!(choices.get(default).unwrap(), default);
         assert_eq!(choices["FixtureCurrent"], "FixtureCurrent");
         assert!(!choices.contains_key("FixtureInherited"));
-        let style = snapshot(&settings, &roots, &[]);
+        let style = snapshot(&settings, choices);
         assert!(
             style["themes"]
                 .as_array()
@@ -559,8 +638,56 @@ mod tests {
             json!({"action":"apply","family":"Injected\nkey=value","size":12,"theme":"Adwaita","icons":[]}),
             json!({"action":"apply","family":"Sans","size":99,"theme":"Adwaita","icons":[]}),
         ] {
-            assert!(request(value).await.is_err());
+            assert!(request(value, &mut IconLookup::default()).await.is_err());
         }
+    }
+
+    #[test]
+    fn continuation_checks_theme_and_bounds_expanded_urls() {
+        let backend = gio::memory_settings_backend_new();
+        let settings = settings(Some(&backend)).unwrap();
+        settings.set_string("icon-theme", "Fixture").unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let mut root = dir.path().to_owned();
+        for _ in 0..5 {
+            root.push(" ".repeat(200));
+        }
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("灯.svg"), "svg").unwrap();
+        let names: Vec<_> = (0..4096).map(|i| format!("灯-{i}")).collect();
+        let mut lookup = IconLookup::default();
+        let roots = [root];
+        let mut start = 0;
+        while start < names.len() {
+            let icons = names[start..].to_vec();
+            let request = if start == 0 {
+                Request::Read { icons }
+            } else {
+                Request::Icons {
+                    theme: "Fixture".into(),
+                    icons,
+                }
+            };
+            let data = resolve_style(&settings, &roots, request, &mut lookup).unwrap();
+            let count = data["processed"].as_u64().unwrap() as usize;
+            assert!(count > 0 && count < names.len());
+            assert_eq!(data["icons"].as_object().unwrap().len(), count);
+            assert!(serde_json::to_vec(&data).unwrap().len() + 100 < crate::protocol::LIMIT);
+            start += count;
+        }
+        settings.set_string("icon-theme", "Changed").unwrap();
+        assert!(
+            resolve_style(
+                &settings,
+                &roots,
+                Request::Icons {
+                    theme: "Fixture".into(),
+                    icons: names
+                },
+                &mut lookup
+            )
+            .is_err()
+        );
     }
 
     #[test]
