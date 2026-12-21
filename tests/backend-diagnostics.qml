@@ -31,7 +31,17 @@ ShellRoot {
             function endOperation() { operations--; }
             function acquire(name) { subscriptions++; }
             function release(name) { subscriptions--; }
-            function send(method, parameters) { request = parameters; return ++serial; }
+            property bool disconnectOnSend: false
+            function send(method, parameters) {
+                if (disconnectOnSend) {
+                    disconnectOnSend = false;
+                    ready = false;
+                    unavailable("brightness");
+                    return -1;
+                }
+                request = parameters;
+                return ++serial;
+            }
         }
         Component {
             id: styleService
@@ -258,6 +268,28 @@ ShellRoot {
             frame("response","audio",{id:ok,ok:true});
             compare(completed,9);
         }
+        function test_disconnectDuringDispatch() {
+            const operation = operationFactory.createObject(this,{backend:styleBackend});
+            let finishes = 0;
+            const params = {action:"read"};
+            operation.finished.connect(()=>{
+                if (++finishes === 1) operation.start(params);
+            });
+            styleBackend.disconnectOnSend = true;
+            operation.start(params);
+            compare(finishes,1);
+            verify(operation.busy);
+            compare(styleBackend.operations,1);
+            styleBackend.ready = true;
+            tryVerify(()=>operation.requestId > 0);
+            compare(styleBackend.request.action,"read");
+            styleBackend.response(styleBackend.serial,true,"",{});
+            compare(finishes,2);
+            compare(styleBackend.operations,0);
+            compare(styleBackend.subscriptions,0);
+            operation.destroy();
+            wait(0);
+        }
         function test_reentrantRejection() {
             Backend.acquire("audio");
             frame("ready","backend");
@@ -315,6 +347,7 @@ ShellRoot {
                 checks.test_healthAndRedaction(); checks.cleanup();
                 checks.test_operationLifetime(); checks.cleanup();
                 checks.test_admission(); checks.cleanup();
+                checks.test_disconnectDuringDispatch(); checks.cleanup();
                 checks.test_reentrantRejection(); checks.cleanup();
                 checks.test_callbacksAndRecovery(); checks.cleanup();
                 checks.test_style_service_clears_finished_progress_and_stale_notice(); checks.cleanup();

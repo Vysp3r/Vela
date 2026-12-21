@@ -11,21 +11,24 @@ QtObject {
     property double requestId: -1
     property var parameters: ({})
     property bool completing: false
+    property double generation: 0
     signal finished(bool ok, string error, var data)
     function start(params) {
         if (busy) return false;
-        busy = true; parameters = params || {}; requestId = -1;
+        generation++;
+        parameters = params || {}; requestId = -1;
         backend.beginOperation();
         backend.acquire(subsystem); deadline.start();
+        busy = true;
         dispatch();
         return true;
     }
     function dispatch() {
         if (!busy || completing || requestId >= 0 || !backend.ready) return;
-        const params = parameters;
-        const id = backend.send(method, params);
+        const current = generation;
+        const id = backend.send(method, parameters);
         // A disconnect can finish this operation and start another inside send.
-        if (!busy || parameters !== params) return;
+        if (!busy || current !== generation) return;
         parameters = ({});
         if (!Number.isSafeInteger(id) || id <= 0) {
             complete(false, Backend.rejection(id), {});
