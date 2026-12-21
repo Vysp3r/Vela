@@ -1,5 +1,5 @@
 pkgbase = vela
-	pkgdesc = Quickshell desktop shell for Hyprland with guided user setup
+	pkgdesc = Minimal keyboard-first desktop shell for Hyprland
 	pkgver = 0.1.19
 	pkgrel = 3
 	arch = x86_64
@@ -62,7 +62,7 @@ pkgbase = vela
 	depends = hyprpicker
 	depends = wl-clipboard
 	source = vela-0.1.19.tar.gz
-	sha256sums = 2eb9b1e9fdf76358b5fa4c5034e5aac667509fa800855674d8ad271868b5739d
+	sha256sums = a5a4140c3e306d09e1f171c144ac6de8ce0857762e4a3b85a70b6cdc8baa2e44
 
 pkgname = vela
 	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup

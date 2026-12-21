@@ -1,7 +1,7 @@
 # Current feature scope
 
-Vela is a small Hyprland desktop shell built with Quickshell and a shared Rust
-backend. Current user workflows are documented in the
+Vela is a minimal, keyboard-first desktop shell for Hyprland built with Quickshell
+and a shared Rust backend. Current user workflows are documented in the
 [Vela wiki](https://github.com/Vysp3r/Vela/wiki/Home).
 
 - Application discovery, search and favorites.
