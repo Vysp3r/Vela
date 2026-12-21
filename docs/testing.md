@@ -67,7 +67,8 @@ scripts/vela-tools fixture backend-supervisor
 
 The tray menu fixture runs a native Qt tray exporter via `/usr/lib/qt6/bin/qml`
 with a private Quickshell watcher and headless Cage. It checks normal and enlarged
-menus at the window edge, keyboard navigation, dynamic updates and delivery of
+45-entry menus at the window edge, height limits, scrolling to the last command,
+keyboard navigation, dynamic updates and delivery of
 a nested click back to the application.
 
 The wrappers stage fixtures with mocked/disconnected host services. Screenshots are

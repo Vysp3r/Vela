@@ -65,14 +65,19 @@ ShellRoot {
                     if (!popup.visible) throw Error("Tray menu did not open");
                     const pages = popup.contentItem;
                     const list = pages.currentItem;
-                    for (let i = 0; list.count !== 5 && i < 100; ++i) keys.wait(20);
+                    for (let i = 0; list.count !== 45 && i < 100; ++i) keys.wait(20);
                     keys.wait(50);
-                    if (list.count !== 5 || list.selectable(0) || list.selectable(1)) throw Error("Disabled or separator");
+                    if (list.count !== 45 || list.selectable(0) || list.selectable(1)) throw Error("Disabled or separator");
                     if (pages.width < style.controlHeight || pages.height < 3 * style.controlHeight) throw Error("Collapsed popup");
                     if (list.model[4].buttonType !== QsMenuButtonType.RadioButton || !list.itemAtIndex(4).Accessible.checked) throw Error("Radio state");
                     const point = pages.mapToItem(window.contentItem, 0, 0);
                     if (point.x < 0 || point.y < 0 || point.x + pages.width > window.width
                         || point.y + pages.height > window.height) throw Error("Popup outside window");
+                    if (popup.height > window.height / 2 || pages.height > 10 * style.controlHeight)
+                        throw Error("Oversized tray menu " + popup.height + " in window " + window.height);
+                    keys.keyClick(Qt.Key_End);
+                    keys.wait(50);
+                    if (list.currentIndex !== list.count - 1 || !list.atYEnd) throw Error("Last command unreachable");
                     keys.keyClick(Qt.Key_Home);
                     if (list.currentIndex !== 2 || list.model[2].checkState !== Qt.Checked) throw Error("Check state");
                     if (!list.currentItem.Accessible.focused || !list.currentItem.Accessible.checked) throw Error("Accessible focus");
@@ -80,6 +85,7 @@ ShellRoot {
                     keys.keyClick(Qt.Key_Right);
                     keys.wait(100);
                     if (pages.depth !== 2 || pages.currentItem.count !== 2) throw Error("Nested menu");
+                    if (pages.height > 3 * style.controlHeight) throw Error("Short submenu did not shrink");
                     if (scale === 1) {
                         keys.keyClick(Qt.Key_Left);
                         if (pages.depth !== 1) throw Error("Back");

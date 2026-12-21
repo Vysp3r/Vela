@@ -78,7 +78,9 @@ Notifications remain available through Settings/search; screenshots remain searc
 Both retain their IPC.
 
 TrayMenu uses QsMenuOpener for DBusMenu exports and ShellMenuItem rows in a
-scrollable Qt Quick popup on the launcher overlay. A submenu replaces the visible
+scrollable Qt Quick popup on the launcher overlay. The popup uses at most half
+the window height and shows up to ten standard row heights of content. Short
+menus shrink to fit. A submenu replaces the visible
 page while its parent stays open. Right or activation enters a submenu, Left or
 Back returns, and arrows and Home/End skip unavailable commands. Escape dismisses
 the root. Icons and toggle states come from the exporter. For application-owned
