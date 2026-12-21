@@ -16,7 +16,8 @@ Basic.Popup {
     padding: theme.tight
     margins: theme.normal
     width: Math.min(280 * theme.uiScale * theme.textScale, Math.max(0, parent.Window.width - 2 * margins))
-    height: Math.min(pages.implicitHeight + 2 * padding, Math.max(0, parent.Window.height - 2 * margins))
+    height: Math.min(Math.min(pages.implicitHeight, 10 * theme.controlHeight) + 2 * padding,
+                     Math.floor(parent.Window.height / 2), Math.max(0, parent.Window.height - 2 * margins))
     x: (parent.width - width) / 2
     y: -height - theme.tight
     background: Rectangle {
