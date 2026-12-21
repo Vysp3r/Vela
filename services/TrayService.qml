@@ -18,10 +18,17 @@ QtObject {
     property string menuError: ""
     property string menuErrorId: ""
     function openNativeMenu(item, x, y) {
-        if (nativeMenu.busy) return;
+        if (nativeMenu.busy || !item || !items.includes(item)) return;
+        if (registeredItems.filter(other => other.id === item.id && other.title === item.title).length !== 1) {
+            menuErrorId = item.id;
+            menuError = "Multiple identical tray items. Open the application instead.";
+            return;
+        }
         menuError = "";
         menuErrorId = item.id;
-        nativeMenu.start({id: item.id, title: item.title || "", x: Math.round(x), y: Math.round(y)});
+        // Use the pixel containing the pointer. Rounding up can place the
+        // popup one pixel beyond it and prevent XWayland pointer entry.
+        nativeMenu.start({id: item.id, title: item.title || "", x: Math.floor(x), y: Math.floor(y)});
     }
     property BackendOperation nativeMenu: BackendOperation {
         subsystem: "tray_actions"
@@ -31,14 +38,14 @@ QtObject {
     property var sessionOrder: []
     property var identities: []
     property int nextIdentity: 0
-    onFilteredItemsChanged: {
-        const next=identities.filter(row=>filteredItems.includes(row.item));
-        for(const item of filteredItems) if(!next.some(row=>row.item===item)) next.push({item:item,key:"volatile#"+(++nextIdentity)});
+    onRegisteredItemsChanged: {
+        const next=identities.filter(row=>registeredItems.includes(row.item));
+        for(const item of registeredItems) if(!next.some(row=>row.item===item)) next.push({item:item,key:"volatile#"+(++nextIdentity)});
         identities=next.slice(-256);
     }
     function keyFor(item) {
         const stable=TrayOrder.stableId(item);
-        if(stable && filteredItems.filter(other=>TrayOrder.stableId(other)===stable).length===1) return stable;
+        if(stable && registeredItems.filter(other=>TrayOrder.stableId(other)===stable).length===1) return stable;
         const row=identities.find(row=>row.item===item);return row ? row.key : "";
     }
     readonly property var keyedItems: filteredItems.map(item=>({id:keyFor(item),item:item}))
@@ -53,8 +60,10 @@ QtObject {
     property var hiddenIds: []
     property bool vpnVisible: false
     property bool hideVpnWhenOwned: false
-    readonly property var filteredItems: SystemTray.items.values.filter(item => {
+    readonly property var registeredItems: SystemTray.items.values
+    readonly property var filteredItems: registeredItems.filter(item => {
         const id = (item.id || "").toLowerCase();
+        if (id.startsWith("vela-xembed/") && item.status === Status.Passive) return false;
         const title = (item.title || "").toLowerCase();
         if (hideVpnWhenOwned && vpnVisible && (id.includes("vpn") || title.includes("vpn"))) return false;
         return !hiddenIds.some(hidden => id.includes(hidden.toLowerCase()));

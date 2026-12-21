@@ -31,7 +31,8 @@ strip = true
 
 [patch."https://github.com/jmylchreest/xembsni"]
 xembsni-tray-host = { path = "vendor/xembsni-tray-host" }
+xembsni-sni = { path = "vendor/xembsni-sni" }
 
 [workspace]
-members = ["vendor/xembsni-tray-host"]
+members = ["vendor/xembsni-tray-host", "vendor/xembsni-sni"]
 default-members = ["."]

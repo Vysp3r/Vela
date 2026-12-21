@@ -48,7 +48,8 @@ pairing keep their separate lifetimes.
 `NightLightService` owns scheduling/backend lifetime, `BrightnessService` serializes
 hardware operations, and `IntegrationService` merges bounded diagnostics. Notification
 visibility/expiry remain in NotificationStore and PrivacyPolicy; tray ordering stays
-in TrayService/Preferences. `WindowService` supplies monitor-local workspace ordering,
+in TrayService/Preferences. At the 256-ID limit, tray moves discard inactive IDs
+before visible ones. `WindowService` supplies monitor-local workspace ordering,
 activation and preview geometry to `WorkspaceOsd`. `WorkspaceFeedback` owns its transient
 visibility. The switcher reads monitor, workspace and preview snapshots through the
 reconnecting Rust backend. Activation uses the native Hyprland request API. Native

@@ -256,7 +256,7 @@ async fn icon_is_published_and_interactive() -> anyhow::Result<()> {
     let title: String = item.get_property("Title").await?;
     assert_eq!(title, "E2E Icon");
     let id: String = item.get_property("Id").await?;
-    assert_eq!(id, "e2eicon");
+    assert!(id.starts_with("vela-xembed/:") && id.ends_with("/e2eicon"));
 
     // The pixmap should eventually reflect the icon's red contents.
     let got_red = poll_until(Duration::from_secs(10), || async {

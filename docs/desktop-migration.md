@@ -205,9 +205,13 @@ workspace tracking, floating placement and bounded offscreen recovery, native mo
 media, volume and screenshot shortcuts, restrained appearance defaults, and narrow
 Steam/portal/XWayland rules. It does not force every game fullscreen, float every
 launcher, impose general application sizes, or suppress maximization globally.
-Godot's untitled XWayland menus keep their application-requested position: they
-bypass floating-window centering and delayed offscreen recovery so menus stay
-anchored to their controls. Named Godot dialogs retain ordinary floating placement.
+Untitled floating XWayland windows that intersect their output keep their
+requested position and workspace. Hyprland exposes Wine menus this way, including
+both tray menus and menus attached to application controls. The placement hook
+cannot distinguish every such popup from an untitled utility, so the same
+exception applies to both. Fully offscreen windows still get position recovery
+except for the existing Godot and Packet Tracer menu exemptions. Named Godot
+dialogs retain ordinary floating placement.
 Cisco Packet Tracer's named XWayland dialogs open floating, while the main
 workspace follows Hyprland's usual layout. Untitled menus and floating popups
 titled `Cisco Packet Tracer` keep their requested position and workspace so they

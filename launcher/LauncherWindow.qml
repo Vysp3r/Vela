@@ -57,9 +57,10 @@ PanelWindow {
     }
     LauncherParts.FadeVisibility {
         id: visibilityState
+        property bool openingNativeMenu: false
         theme: window.theme
         shown: window.appState.launcherOpen
-        immediate: (!!window.captureService && window.captureService.busy)
+        immediate: openingNativeMenu || (!!window.captureService && window.captureService.busy)
             || window.appState.activePopover === "Bluetooth"
             || (window.appState.activePopover === "Settings" && window.appState.settingsDestination === "bluetooth")
     }
@@ -408,6 +409,13 @@ PanelWindow {
                     systemActions: window.systemActions
                 }
                 LauncherParts.StatusRow {
+                    onNativeMenuRequested: (item, position) => {
+                        // Wine and other application-owned menus sit below the launcher layer.
+                        visibilityState.openingNativeMenu = true;
+                        window.appState.launcherOpen = false;
+                        visibilityState.openingNativeMenu = false;
+                        window.trayService.openNativeMenu(item, position.x, position.y);
+                    }
                     onPageRequested: (page, source) => {
                         window.captureOrigin(source);
                         if (page === "Settings") {

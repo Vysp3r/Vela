@@ -1,7 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
-import Quickshell
 import Quickshell.Services.SystemTray
 
 Item {
@@ -18,6 +16,7 @@ Item {
     required property var vpnService
     required property var systemActions
     signal refocus()
+    signal nativeMenuRequested(var item, point position)
     signal pageRequested(string page, var source)
     function openPage(page, source) {
         pageRequested(page, source);
@@ -124,13 +123,18 @@ Item {
                             }
                             Keys.onMenuPressed: openMenu()
                             activeFocusOnTab: true
-                            function openMenu() {
-                                if (modelData.hasMenu) { trayMenu.open(); return; }
-                                const point = mapToGlobal(width / 2, height);
-                                root.trayService.openNativeMenu(modelData, point.x, point.y);
+                            function openMenu(mouse) {
+                                if (modelData.hasMenu) {
+                                    if (modelData.menu) trayMenu.open();
+                                    return;
+                                }
+                                // XWayland can route Escape once the pointer enters the popup.
+                                // Use the actual click, keeping the icon anchor for keyboard use.
+                                const position = mouse ? mapToGlobal(mouse.x, mouse.y) : mapToGlobal(width / 2, height);
+                                root.nativeMenuRequested(modelData, position);
                             }
-                            function activate() {
-                                if (modelData.onlyMenu) openMenu();
+                            function activate(mouse) {
+                                if (modelData.onlyMenu) openMenu(mouse);
                                 else modelData.activate();
                             }
                             Keys.onUpPressed: root.focusAppsRequested()
@@ -139,7 +143,9 @@ Item {
                             Keys.onReturnPressed: activate()
                             Keys.onEnterPressed: activate()
                             Keys.onSpacePressed: activate()
-                            QsMenuAnchor { id: trayMenu; menu: trayItem.modelData.menu; anchor.item: trayItem }
+                            onEnabledChanged: if (!enabled) trayMenu.close()
+                            onVisibleChanged: if (!visible) trayMenu.close()
+                            TrayMenu { id: trayMenu; objectName: "trayMenu"; theme: root.theme; handle: trayItem.modelData.menu }
                             Image {
                                 anchors.centerIn: parent
                                 width: 22
@@ -178,14 +184,14 @@ Item {
                                 onClicked: mouse => {
                                     if(completedDrag) return;
                                     trayItem.forceActiveFocus();
-                                    if (mouse.button === Qt.RightButton) trayItem.openMenu();
+                                    if (mouse.button === Qt.RightButton) trayItem.openMenu(mouse);
                                     else if(mouse.button === Qt.MiddleButton) trayItem.modelData.secondaryActivate();
-                                    else trayItem.activate();
+                                    else trayItem.activate(mouse);
                                 }
                             }
                             ShellToolTip {
                                 theme: root.theme
-                                visible: trayStrip.draggingIndex < 0 && (trayMouse.containsMouse || trayItem.activeFocus)
+                                visible: !trayMenu.visible && trayStrip.draggingIndex < 0 && (trayMouse.containsMouse || trayItem.activeFocus)
                                 text: root.trayService.menuError && root.trayService.menuErrorId === trayItem.modelData.id
                                     ? root.trayService.menuError
                                     : trayItem.modelData.title || trayItem.modelData.tooltipTitle || trayItem.modelData.id || "Background app"

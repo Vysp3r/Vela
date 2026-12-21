@@ -57,12 +57,18 @@ assertion failures. Run the normal/enlarged-size fixture for shared launcher/con
 
 ```sh
 sh tests/run-ui.sh
+sh tests/run-tray-menu.sh
 sh tests/run-settings-navigation.sh
 sh tests/run-shell-smoke.sh
 sh tests/run-workspace-ui.sh
 sh tests/run-integration.sh
 scripts/vela-tools fixture backend-supervisor
 ```
+
+The tray menu fixture runs a native Qt tray exporter via `/usr/lib/qt6/bin/qml`
+with a private Quickshell watcher and headless Cage. It checks normal and enlarged
+menus at the window edge, keyboard navigation, dynamic updates and delivery of
+a nested click back to the application.
 
 The wrappers stage fixtures with mocked/disconnected host services. Screenshots are
 written under `/tmp/vela-ui-evidence`; they may be overwritten by later runs.
@@ -84,8 +90,17 @@ and tray fixtures do. Never use `-displayfd` alone: probing from `:0` can replac
 a live Xwayland filesystem socket when its abstract socket is disabled, then
 remove that socket on exit. A private D-Bus session does not isolate X11 sockets.
 The mandatory entry point below retains logs and reports every required suite.
-Run the optional real Wine tray fixture with an unpacked Wine distribution, build
-headers and a selected bridge executable.
+Run the optional real Wine tray fixture with an unpacked Wine or Proton distribution,
+Quickshell and sibling bridge and backend binaries. It builds the test app with
+Wine headers and import libraries or MinGW-w64 GCC. Two icons must receive
+distinct activation callbacks and matching native menu loops. The private watcher
+starts after docking to exercise XEmbed even on Wine builds with native SNI.
+The app, prefix, watcher and backend stay alive through five bridge generations.
+Alternate SIGTERM and SIGKILL to exercise teardown and XFixes recovery. Each
+generation checks both callbacks, cursor anchors, actual menu item bounds,
+removal and rejection of stale identities. Xvfb has no window manager here.
+Also repeat on XWayland with the same Wine processes, checking for unexpected
+WM_STATE withdrawal on redock and comparing menu and click coordinates.
 
 ```sh
 scripts/vela-tools wine-tray --wine-root /path/to/wine --bridge /path/to/vela-tray-bridge

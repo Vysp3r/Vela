@@ -56,9 +56,8 @@ fn xembed_info_toggles_visibility() -> anyhow::Result<()> {
     let waker = host.waker()?;
     let (tx, rx) = mpsc::channel();
     let loop_thread = thread::spawn(move || host.run(|e| tx.send(e).unwrap()));
-    thread::sleep(Duration::from_millis(100));
 
-    // Client icon: starts mapped.
+    // An initially hidden icon is embedded before its first publication.
     let (conn, screen_num) = x11rb::connect(None)?;
     let root = conn.setup().roots[screen_num].root;
     let visual = conn.setup().roots[screen_num].root_visual;
@@ -78,7 +77,7 @@ fn xembed_info_toggles_visibility() -> anyhow::Result<()> {
         visual,
         &CreateWindowAux::new().background_pixel(0x00ff_0000),
     )?;
-    set_mapped(&conn, icon, xembed_info, true);
+    set_mapped(&conn, icon, xembed_info, false);
 
     let selection = conn
         .intern_atom(false, format!("_NET_SYSTEM_TRAY_S{screen_num}").as_bytes())?
@@ -98,15 +97,23 @@ fn xembed_info_toggles_visibility() -> anyhow::Result<()> {
     conn.send_event(false, owner, EventMask::NO_EVENT, dock)?;
     conn.flush()?;
 
-    // Wait for it to be embedded.
-    let deadline = Instant::now() + Duration::from_secs(5);
-    let mut added = false;
-    while Instant::now() < deadline && !added {
-        if let Ok(IconEvent::Added { meta, .. }) = rx.recv_timeout(Duration::from_millis(500)) {
-            added = meta.id == icon;
+    // Wait for the XEmbed handshake before requesting the first map.
+    let xembed = conn.intern_atom(false, b"_XEMBED")?.reply()?.atom;
+    loop {
+        if let x11rb::protocol::Event::ClientMessage(msg) = conn.wait_for_event()? {
+            assert_eq!(msg.type_, xembed);
+            break;
         }
     }
-    assert!(added, "icon was never embedded");
+    assert_eq!(
+        conn.get_window_attributes(icon)?.reply()?.map_state,
+        x11rb::protocol::xproto::MapState::UNMAPPED
+    );
+    assert!(rx.try_recv().is_err(), "published before first map");
+    set_mapped(&conn, icon, xembed_info, true);
+    assert!(
+        matches!(rx.recv_timeout(Duration::from_secs(5))?, IconEvent::Added { meta, .. } if meta.id == icon)
+    );
 
     // Hide, then show, via _XEMBED_INFO.
     set_mapped(&conn, icon, xembed_info, false);

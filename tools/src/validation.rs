@@ -18,6 +18,7 @@ const QML_TEST: &str = "/usr/lib/qt6/bin/qmltestrunner";
 const WRAPPERS: &[&str] = &[
     "ui",
     "polish-ui",
+    "tray-menu",
     "settings-navigation",
     "shell-smoke",
     "integration",
@@ -144,6 +145,7 @@ fn prerequisites(mode: Mode) -> Result<()> {
     }
     if mode == Mode::Full {
         tools.extend([
+            "/usr/lib/qt6/bin/qml",
             "pipewire",
             "pipewire-pulse",
             "wireplumber",

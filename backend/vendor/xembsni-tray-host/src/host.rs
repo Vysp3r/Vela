@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::Arc;
 
 use tracing::{debug, info, warn};
 use x11rb::COPY_DEPTH_FROM_PARENT;
@@ -10,6 +11,7 @@ use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::composite::{ConnectionExt as _, Redirect};
 use x11rb::protocol::damage::{ConnectionExt as _, ReportLevel};
+use x11rb::protocol::xfixes::{ConnectionExt as _, SaveSetMapping, SaveSetMode, SaveSetTarget};
 use x11rb::protocol::xproto::{
     AtomEnum, ClientMessageEvent, ConnectionExt as _, CreateWindowAux, EventMask, ImageFormat,
     PropMode, Window, WindowClass,
@@ -19,7 +21,7 @@ use x11rb::wrapper::ConnectionExt as _;
 use x11rb::{CURRENT_TIME, NONE};
 
 use crate::atoms::Atoms;
-use crate::control::TrayControl;
+use crate::control::{Docks, TrayControl};
 use crate::image::{self, PixelFormat};
 use crate::{Error, IconEvent, IconImage, IconMeta, Result};
 
@@ -50,10 +52,12 @@ struct Icon {
     format: Option<PixelFormat>,
     /// Whether the client currently wants its icon shown (`_XEMBED_INFO`).
     mapped: bool,
+    published: bool,
 }
 
 /// Owns the `_NET_SYSTEM_TRAY_S<screen>` selection and hosts docked icons.
 pub struct TrayHost {
+    docks: Arc<Docks>,
     conn: RustConnection,
     atoms: Atoms,
     root: Window,
@@ -82,6 +86,7 @@ impl TrayHost {
     /// As [`Self::acquire`], but for an already-established connection/screen.
     pub fn acquire_on(conn: RustConnection, screen_num: usize) -> Result<Self> {
         // The extensions we rely on for offscreen capture and damage tracking.
+        conn.xfixes_query_version(2, 0)?.reply()?;
         conn.composite_query_version(0, 4)?.reply()?;
         conn.damage_query_version(1, 1)?.reply()?;
 
@@ -150,6 +155,7 @@ impl TrayHost {
         );
 
         Ok(Self {
+            docks: Arc::default(),
             conn,
             atoms,
             root,
@@ -177,7 +183,7 @@ impl TrayHost {
 
     /// Create a [`TrayControl`] for forwarding SNI interactions to icons.
     pub fn control(&self) -> Result<TrayControl> {
-        TrayControl::connect()
+        TrayControl::connect(self.docks.clone())
     }
 
     /// Run the blocking event loop, invoking `on_event` for each [`IconEvent`].
@@ -229,10 +235,16 @@ impl TrayHost {
                     // The client pulled its icon back out of our container; let go.
                     let ours = icons.get(&ev.window).map(|i| i.container);
                     if ours != Some(ev.parent) {
+                        self.forget_saved_icon(ev.window);
                         self.remove_icon(ev.window, icons, damage_to_icon, on_event);
                     }
                 }
                 Event::PropertyNotify(ev) if icons.contains_key(&ev.window) => {
+                    if ev.atom == u32::from(AtomEnum::WM_NORMAL_HINTS) {
+                        self.docks
+                            .update(&self.conn, ev.window, icons[&ev.window].container);
+                        continue;
+                    }
                     if ev.atom == self.atoms._XEMBED_INFO {
                         self.on_xembed_info(ev.window, icons, on_event);
                     } else if ev.atom == self.atoms._NET_WM_ICON {
@@ -242,6 +254,9 @@ impl TrayHost {
                     } else if ev.atom == self.atoms._NET_WM_NAME
                         || ev.atom == u32::from(AtomEnum::WM_NAME)
                     {
+                        if !icons[&ev.window].published {
+                            continue;
+                        }
                         let title = self.read_title(ev.window);
                         on_event(IconEvent::TitleChanged {
                             id: ev.window,
@@ -270,11 +285,13 @@ impl TrayHost {
             return;
         }
         match self.embed(icon) {
-            Ok((state, meta, image)) => {
-                info!(icon = format_args!("{icon:#010x}"), app = %meta.app_id, "embedded icon");
+            Ok(state) => {
                 damage_to_icon.insert(state.damage, icon);
+                self.docks.update(&self.conn, icon, state.container);
+                if state.mapped {
+                    self.publish(icon, &state, on_event);
+                }
                 icons.insert(icon, state);
-                on_event(IconEvent::Added { meta, image });
             }
             Err(err) => {
                 warn!(icon = format_args!("{icon:#010x}"), %err, "failed to embed icon");
@@ -282,9 +299,18 @@ impl TrayHost {
         }
     }
 
+    fn forget_saved_icon(&self, icon: Window) {
+        let _ = self.conn.xfixes_change_save_set(
+            SaveSetMode::DELETE,
+            SaveSetTarget::ROOT,
+            SaveSetMapping::UNMAP,
+            icon,
+        );
+    }
+
     /// Reparent `icon` into an offscreen container, wire up XEMBED, redirect it
-    /// for offscreen capture, and grab an initial image.
-    fn embed(&self, icon: Window) -> Result<(Icon, IconMeta, Option<IconImage>)> {
+    /// for offscreen capture, and honor its initial mapping request.
+    fn embed(&self, icon: Window) -> Result<Icon> {
         let geo = self.conn.get_geometry(icon)?.reply()?;
         let attrs = self.conn.get_window_attributes(icon)?.reply()?;
         let width = geo.width.max(1);
@@ -301,6 +327,7 @@ impl TrayHost {
             .check()?;
 
         // Offscreen, unmanaged container to hold the embedded icon.
+        let damage = self.conn.generate_id()?;
         let container = self.conn.generate_id()?;
         self.conn
             .create_window(
@@ -338,11 +365,29 @@ impl TrayHost {
                 )?
                 .check()?;
         }
-        self.conn.reparent_window(icon, container, 0, 0)?;
+        // Rescue foreign windows even on connection loss. Core save sets
+        // remap on the root, exposing the icon to the window manager.
+        let saved = self
+            .conn
+            .xfixes_change_save_set(
+                SaveSetMode::INSERT,
+                SaveSetTarget::ROOT,
+                SaveSetMapping::UNMAP,
+                icon,
+            )?
+            .check();
+        if let Err(error) = saved {
+            let _ = self.conn.destroy_window(container);
+            return Err(error.into());
+        }
+        if let Err(error) = self.conn.reparent_window(icon, container, 0, 0)?.check() {
+            self.forget_saved_icon(icon);
+            let _ = self.conn.destroy_window(container);
+            return Err(error.into());
+        }
         self.conn
             .composite_redirect_window(icon, Redirect::AUTOMATIC)?;
 
-        let damage = self.conn.generate_id()?;
         self.conn
             .damage_create(damage, icon, ReportLevel::NON_EMPTY)?;
 
@@ -353,6 +398,8 @@ impl TrayHost {
             .unwrap_or(true);
         if want_mapped {
             self.conn.map_window(icon)?;
+        } else {
+            self.conn.unmap_window(icon)?;
         }
         self.conn.map_window(container)?;
 
@@ -372,7 +419,7 @@ impl TrayHost {
             .send_event(false, icon, EventMask::NO_EVENT, notify)?;
         self.conn.flush()?;
 
-        let state = Icon {
+        Ok(Icon {
             container,
             hidden_fallbacks: self.hide_empty_wine_tray(icon),
             damage,
@@ -380,24 +427,29 @@ impl TrayHost {
             height,
             format,
             mapped: want_mapped,
-        };
+            published: want_mapped,
+        })
+    }
+
+    fn publish(&self, icon: Window, state: &Icon, on_event: &mut impl FnMut(IconEvent)) {
         // Capture what the client actually painted into its tray window; only
         // fall back to _NET_WM_ICON (the generic *window* icon) if that fails.
         tracing::debug!(
             icon = format_args!("{icon:#010x}"),
-            depth = format.map(|f| f.depth),
-            bpp = format.map(|f| f.bits_per_pixel),
+            depth = state.format.map(|f| f.depth),
+            bpp = state.format.map(|f| f.bits_per_pixel),
             "embedding icon"
         );
         let image = self
-            .capture(icon, &state)
+            .capture(icon, state)
             .or_else(|| self.read_net_wm_icon(icon));
         let meta = IconMeta {
             id: icon,
             app_id: self.read_app_id(icon),
             title: self.read_title(icon),
         };
-        Ok((state, meta, image))
+        info!(icon = format_args!("{icon:#010x}"), app = %meta.app_id, "embedded icon");
+        on_event(IconEvent::Added { meta, image });
     }
 
     // Wine can leave its empty fallback tray mapped after a host reconnect.
@@ -437,7 +489,9 @@ impl TrayHost {
             if window == icon
                 || pid(window) != Some(owner)
                 || self.read_app_id(window) != "explorer.exe"
-                || self.read_title(window) != "Wine System Tray"
+                // Display labels can borrow another window's title. Only the
+                // candidate's own title identifies a Wine fallback.
+                || self.window_title(window).as_deref() != Some("Wine System Tray")
             {
                 continue;
             }
@@ -454,7 +508,15 @@ impl TrayHost {
                     .and_then(|c| c.reply().ok())
                     .is_none_or(|a| a.map_state != x11rb::protocol::xproto::MapState::UNMAPPED)
             });
-            if !has_children {
+            let visible = self
+                .conn
+                .get_window_attributes(window)
+                .ok()
+                .and_then(|cookie| cookie.reply().ok())
+                .is_some_and(|attrs| {
+                    attrs.map_state == x11rb::protocol::xproto::MapState::VIEWABLE
+                });
+            if visible && !has_children {
                 if let Ok(cookie) = self.conn.unmap_window(window) {
                     if cookie.check().is_ok() {
                         hidden.push(window);
@@ -491,6 +553,14 @@ impl TrayHost {
         };
         let _ = self.conn.flush();
         state.mapped = want;
+        // A newly docked icon can still be unmapped while its owner handles
+        // XEmbed. Publishing Active -> Passive -> Active during watcher setup
+        // races the initial D-Bus property snapshot against status signals.
+        if !state.published {
+            state.published = true;
+            self.publish(icon, state, on_event);
+            return;
+        }
         on_event(IconEvent::VisibilityChanged {
             id: icon,
             visible: want,
@@ -534,6 +604,9 @@ impl TrayHost {
         let Some(state) = icons.get(&icon) else {
             return;
         };
+        if !state.published {
+            return;
+        }
         if let Some(image) = self
             .capture(icon, state)
             .or_else(|| self.read_net_wm_icon(icon))
@@ -584,26 +657,35 @@ impl TrayHost {
         on_event: &mut F,
     ) {
         if let Some(state) = icons.remove(&icon) {
+            self.docks.remove(icon);
             damage_to_icon.remove(&state.damage);
             let _ = self.conn.damage_destroy(state.damage);
             let _ = self.conn.destroy_window(state.container);
             let _ = self.conn.flush();
             info!(icon = format_args!("{icon:#010x}"), "removed icon");
-            on_event(IconEvent::Removed { id: icon });
+            if state.published {
+                on_event(IconEvent::Removed { id: icon });
+            }
         }
     }
 
     /// On shutdown, rescue any surviving icons back onto the root window.
     fn teardown(&self, icons: &mut HashMap<Window, Icon>) {
         for (icon, state) in icons.drain() {
+            self.docks.remove(icon);
             let _ = self.conn.damage_destroy(state.damage);
+            // ReparentWindow implicitly remaps mapped children. Keep them
+            // withdrawn so the WM never manages them as top-level windows.
+            let _ = self.conn.unmap_window(icon);
             let _ = self.conn.reparent_window(icon, self.root, 0, 0);
+            self.forget_saved_icon(icon);
             for window in state.hidden_fallbacks {
                 let _ = self.conn.map_window(window);
             }
             let _ = self.conn.destroy_window(state.container);
         }
-        let _ = self.conn.flush();
+        // Finish the restore requests before dropping the X connection.
+        let _ = self.conn.sync();
     }
 
     /// Read the app's `_NET_WM_ICON` (ARGB) and return its largest image, if set.

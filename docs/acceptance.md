@@ -31,6 +31,80 @@ a manual-review message with no Retry button. The VM had no system battery, and
 the host exposed peripheral batteries only. Physical system-battery readings,
 charge limits and live lock or sleep actions remain unverified.
 
+## Tray menus on CachyOS — 2026-12-20
+
+On a disposable Hyprland 0.57.2 VM with Quickshell 0.3.2, QEMU input confirmed
+that the Qt DBusMenu fixture stayed in the launcher, received its nested action
+and dismissed on outside click. Two matching Wine icons opened distinct menus
+and received their own commands. With GE-Proton 11-19, Everything 1.4.1.1032
+requested both a File menu and a tray menu at specific X11 positions. The
+updated placement hook preserved those positions. With the search window
+hidden, Escape dismissed fresh menus opened under the pointer through both
+XEmbed and Wine's native SNI.
+
+### Redocking
+
+Before the fix, reparenting a mapped icon to root exposed it to the window
+manager. Wine traced a top-level map followed by unexpected WM_STATE withdrawal
+on redock. It received the correct ConfigureNotify and button pair but kept
+an old Windows rectangle. A request for (433, 511) opened at (640, 400).
+The previously observed (10, 10) is also consistent with a 20 px icon whose
+cached origin is (0, 0). The X tree alone cannot verify placement.
+
+A second race occurred when Wine docked before setting XEMBED_MAPPED.
+The bridge published Active, Passive and Active during initial registration.
+Quickshell sometimes retained Passive after the final signal. The bridge
+now publishes on the first map and retains the item through later hides.
+
+After unmapping before handoff, three successive shell generations in the VM
+placed all nine direct SNI requests at their requested pixels. Everything
+and both fixture icons stayed running across restarts in separate prefixes.
+QEMU clicks selected both distinct commands each time, including when item
+order changed. A bottom-right request at (1275, 794) fit the 164 × 152 menu
+at (1116, 648). Reused container IDs worked. The isolated X11 test also
+checks XEmbed notification, visibility and absence of root remapping.
+
+The packaged binaries also passed the nine requests. On a second virtual
+output at 2× beside a 1× output, the launcher opened a fixture menu at the
+click (1577, 480) and QEMU input selected the correct command. Removing the
+output caused Wine to clear XEMBED_MAPPED for the icon left there. Moving
+the container after withdrawal did not restore Wine's cached rectangle.
+Reconnecting the output restored the icon. Using it on the remaining output
+before disconnecting kept it visible. Respect the client's visibility flag
+and report offscreen tray withdrawal to Wine. Physical hotplug remains untested.
+
+Proton Experimental 11.0 (20261209) on Xvfb lost activation after the first
+restart on both the original and updated bridges. Wine mapped both buttons
+correctly, then dropped WM_LBUTTONDOWN and WM_LBUTTONUP. The redocked window
+retained WS_CHILD. Report this with the [Wine fixture](testing.md) to Proton.
+Check how [Explorer](https://github.com/ValveSoftware/wine/blob/experimental_11.0/programs/explorer/systray.c)
+leaves the fallback tray when the [X11 driver](https://github.com/ValveSoftware/wine/blob/experimental_11.0/dlls/winex11.drv/window.c)
+still reports the icon as embedded. Resending clicks risks duplicate actions.
+
+### Application-owned menu dismissal
+
+With both Everything windows hidden, XEmbed and native SNI menus could stay
+open simultaneously. The override-redirect popups declined keyboard focus.
+Clicking a Wayland terminal moved compositor focus there while X input focus
+remained on root. Escape reached the terminal. Re-entering the popup did not
+always restore keyboard dismissal. Clicking another X11 window with a visible
+owner dismissed the menu. A Wayland click could still fail with a visible owner.
+
+Nested Cage with a private XWayland instance reproduced the outside-click
+failure without Quickshell. Wine traced no outside ButtonPress. On plain
+Xvfb the same hidden app received an outside ButtonPress on its popup and
+closed it. Escape away from the popup still failed there. This implicates
+cross-client input delivery and Wine's menu focus assumptions. These checks
+do not isolate a specific compositor defect or establish grab ownership.
+Report pointer delivery to Wine and XWayland, and hidden-owner keyboard
+handling to Wine with a TrackPopupMenu reproducer.
+
+Source review of [Plasma](https://github.com/KDE/plasma-workspace/blob/master/xembed-sni-proxy/sniproxy.cpp)
+found pointer warping on Wayland. [GNOME AppIndicator](https://github.com/ubuntu/gnome-shell-extension-appindicator/blob/master/indicatorStatusIcon.js)
+toggles a shell menu on secondary click. Neither establishes reliable dismissal
+of application-owned Wine menus. Physical mixed-scale outputs and live
+Plasma/GNOME sessions remain unverified.
+
 ## Retained features
 
 | Area | Recorded fixture coverage | Live acceptance still required |

@@ -39,31 +39,59 @@ async fn dispatch(bus: &zbus::Connection, request: MenuRequest) -> Result<Value,
     if addresses.len() > 256 {
         return Err("Too many tray items.");
     }
+    // Quickshell exposes Id and Title, but no SNI address. Our publisher
+    // includes the unique bus owner, which cannot move to a new process.
+    let bridge = request.id.strip_prefix("vela-xembed/").map(|suffix| {
+        suffix
+            .split_once('/')
+            .map(|(owner, _)| owner)
+            .unwrap_or_default()
+    });
+    let dbus = zbus::fdo::DBusProxy::new(bus)
+        .await
+        .map_err(|_| "Tray unavailable.")?;
     let mut matched = None;
     for address in &addresses {
         let (service, path) = match address.find('/') {
             Some(index) => (&address[..index], &address[index..]),
             None => (address.as_str(), "/StatusNotifierItem"),
         };
-        let Ok(proxy) = zbus::Proxy::new(bus, service, path, "org.kde.StatusNotifierItem").await
+        let Ok(name) = zbus::names::BusName::try_from(service) else {
+            continue;
+        };
+        let Ok(owner) = dbus.get_name_owner(name).await else {
+            continue;
+        };
+        if let Some(expected) = bridge
+            && (owner.as_str() != expected || path != "/StatusNotifierItem")
+        {
+            continue;
+        }
+        // Pin both property reads and the action to the same connection,
+        // even if a well-known name changes hands during discovery.
+        let Ok(proxy) = zbus::Proxy::new(bus, owner, path, "org.kde.StatusNotifierItem").await
         else {
             continue;
         };
-        let Ok(id) = proxy.get_property::<String>("Id").await else {
+        if proxy.get_property::<String>("Id").await.as_deref().ok() != Some(request.id.as_str()) {
             continue;
-        };
-        let title = proxy
+        }
+        if bridge.is_some() {
+            if proxy.get_property::<String>("Status").await.as_deref().ok() != Some("Active") {
+                return Err("Tray item is no longer active.");
+            }
+        } else if proxy
             .get_property::<String>("Title")
             .await
-            .unwrap_or_default();
-        if id == request.id && title == request.title {
-            // Quickshell 0.3.1 exposes Id/Title but not the item's bus address.
-            // Never send a menu action to an arbitrary identical instance.
-            if matched.is_some() {
-                return Err("Multiple identical tray items; open the application instead.");
-            }
-            matched = Some(proxy);
+            .unwrap_or_default()
+            != request.title
+        {
+            continue;
         }
+        if matched.is_some() {
+            return Err("Multiple identical tray items; open the application instead.");
+        }
+        matched = Some(proxy);
     }
     let proxy = matched.ok_or("Tray item disappeared.")?;
     proxy
@@ -78,6 +106,62 @@ mod tests {
     use super::*;
     use std::sync::{Arc, Mutex};
     use tokio::io::AsyncBufReadExt;
+    #[derive(Clone)]
+    struct BridgeItem {
+        id: String,
+        active: Arc<std::sync::atomic::AtomicBool>,
+        calls: Arc<Mutex<Vec<(i32, i32)>>>,
+    }
+
+    #[zbus::interface(name = "org.kde.StatusNotifierItem")]
+    impl BridgeItem {
+        #[zbus(property)]
+        fn id(&self) -> &str {
+            &self.id
+        }
+
+        #[zbus(property)]
+        fn status(&self) -> &str {
+            if self.active.load(std::sync::atomic::Ordering::Relaxed) {
+                "Active"
+            } else {
+                "Passive"
+            }
+        }
+
+        #[zbus(property)]
+        fn title(&self) -> &str {
+            "explorer.exe"
+        }
+
+        fn context_menu(&self, x: i32, y: i32) {
+            self.calls.lock().unwrap().push((x, y));
+        }
+    }
+
+    async fn publish(address: &str, name: &str) -> (zbus::Connection, BridgeItem) {
+        let connection = zbus::connection::Builder::address(address)
+            .unwrap()
+            .name(name)
+            .unwrap()
+            .build()
+            .await
+            .unwrap();
+        let item = BridgeItem {
+            id: format!(
+                "vela-xembed/{}/explorer.exe",
+                connection.unique_name().unwrap()
+            ),
+            active: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+            calls: Arc::default(),
+        };
+        connection
+            .object_server()
+            .at("/StatusNotifierItem", item.clone())
+            .await
+            .unwrap();
+        (connection, item)
+    }
 
     struct Watcher(Arc<Mutex<Vec<String>>>);
     #[zbus::interface(name = "org.kde.StatusNotifierWatcher")]
@@ -162,6 +246,35 @@ mod tests {
                 .contains("disappeared")
         );
         assert_eq!(calls.lock().unwrap().len(), 1);
+        let first = "org.kde.StatusNotifierItem-42-1";
+        let second = "org.kde.StatusNotifierItem-42-2";
+        let (original, a) = publish(address.trim(), first).await;
+        let (_other, b) = publish(address.trim(), second).await;
+        *entries.lock().unwrap() = vec![first.into(), format!("{second}/StatusNotifierItem")];
+        let select = |item: &BridgeItem| MenuRequest {
+            id: item.id.clone(),
+            title: "old title".into(),
+            ..request()
+        };
+        for item in [&b, &a] {
+            dispatch(&client, select(item)).await.unwrap();
+            assert_eq!(*item.calls.lock().unwrap(), vec![(42, -17)]);
+        }
+        a.active.store(false, std::sync::atomic::Ordering::Relaxed);
+        assert!(dispatch(&client, select(&a)).await.is_err());
+        a.active.store(true, std::sync::atomic::Ordering::Relaxed);
+        dispatch(&client, select(&a)).await.unwrap();
+        entries.lock().unwrap().remove(0);
+        assert!(dispatch(&client, select(&a)).await.is_err());
+        original.close().await.unwrap();
+        let (_replacement, replacement) = publish(address.trim(), first).await;
+        entries.lock().unwrap().push(first.into());
+        assert!(dispatch(&client, select(&a)).await.is_err());
+        assert!(replacement.calls.lock().unwrap().is_empty());
+        dispatch(&client, select(&replacement)).await.unwrap();
+        assert_eq!(replacement.calls.lock().unwrap().len(), 1);
+        assert_eq!(a.calls.lock().unwrap().len(), 2);
+        assert_eq!(b.calls.lock().unwrap().len(), 1);
         drop(server);
         daemon.kill().await.unwrap();
     }

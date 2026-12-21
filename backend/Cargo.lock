@@ -1363,7 +1363,6 @@ dependencies = [
 [[package]]
 name = "xembsni-sni"
 version = "0.0.1"
-source = "git+https://github.com/jmylchreest/xembsni?rev=7de94a2afdc8bed78afd448b4dbe49076de3b98a#7de94a2afdc8bed78afd448b4dbe49076de3b98a"
 dependencies = [
  "tracing",
  "zbus",
