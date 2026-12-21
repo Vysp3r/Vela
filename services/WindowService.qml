@@ -23,7 +23,10 @@ QtObject {
     onWorkspacePreviewsVisibleChanged: {
         if (!workspaceBackend) return;
         if (workspacePreviewsVisible) workspaceBackend.acquire("display_reads");
-        else workspaceBackend.release("display_reads");
+        else {
+            previewOperation.cancel();
+            workspaceBackend.release("display_reads");
+        }
     }
     // Hyprland's events do not carry resize/reflow geometry. One shared
     // snapshot timer serves every visible switcher and stops entirely when hidden.
@@ -44,7 +47,10 @@ QtObject {
             root.workspaceSnapshot = data.workspaceSnapshot;
         }
         function onUnavailable(name) {
-            if (name === "display") root.workspaceSnapshot = null;
+            if (name === "display") {
+                root.previewOperation.cancel();
+                root.workspaceSnapshot = null;
+            }
         }
     }
     Component.onCompleted: if (workspaceBackend) workspaceBackend.acquire("display")

@@ -80,6 +80,28 @@ ShellRoot {
         windows: []; monitors: []
         workspaces: [1,2,3,4,5,6,7,8].map(n => ({name: String(n), id: n, monitor: {name: "DP-1"}}))
     }
+    QtObject {
+        id: previewBackend
+        property bool ready: true
+        property int reads: 0
+        property int operations: 0
+        property int serial: 0
+        property string revision: ""
+        signal response(double id, bool ok, string error, var data)
+        signal unavailable(string name)
+        signal event(string name, var data)
+        function acquire(name) { if (name === "display_reads") reads++; }
+        function release(name) { if (name === "display_reads") reads--; }
+        function beginOperation() { operations++; }
+        function endOperation() { operations--; }
+        function send(method, params) { revision = params.revision; return ++serial; }
+    }
+    WindowService {
+        id: cached
+        workspaceBackend: previewBackend
+        windows: []; monitors: []; workspaces: []
+        refreshToplevels: () => {}
+    }
     Component { id: reloadedPreferences; Preferences {} }
     Timer {
         interval: 200; running: true
@@ -108,7 +130,48 @@ ShellRoot {
             id: workspaceTests
             name: "WorkspaceSwitcher"
             when: false
+            function checkPreviewLifetime() {
+                const snapshot = {workspaceSnapshot:{monitors:[],workspaces:[]}};
+                const first = {revision:"one",windows:[{address:"one",workspace:{name:"1"},size:[2,3]}]};
+                previewBackend.event("display",snapshot);
+                for (let i=0;i<3;i++) {
+                    cached.setWorkspacePreviewVisible("a",true);
+                    cached.setWorkspacePreviewVisible("b",true);
+                    tryCompare(previewBackend,"operations",1);
+                    const old = previewBackend.serial;
+                    cached.setWorkspacePreviewVisible("a",false);
+                    compare(previewBackend.operations,1);
+                    cached.setWorkspacePreviewVisible("b",false);
+                    compare(previewBackend.operations,0);
+                    compare(previewBackend.reads,0);
+                    cached.setWorkspacePreviewVisible("a",true);
+                    tryCompare(previewBackend,"operations",1);
+                    previewBackend.response(old,true,"",{revision:"late",windows:[]});
+                    verify(cached.previewRevision !== "late");
+                    compare(previewBackend.revision,i ? "one" : "");
+                    previewBackend.response(previewBackend.serial,true,"",first);
+                    compare(cached.previewWindows.length,1);
+                    cached.setWorkspacePreviewVisible("a",false);
+                }
+                cached.setWorkspacePreviewVisible("a",true);
+                tryCompare(previewBackend,"operations",1);
+                const pending = previewBackend.serial;
+                previewBackend.unavailable("display");
+                compare(previewBackend.operations,0);
+                previewBackend.event("display",snapshot);
+                tryCompare(previewBackend,"operations",1);
+                previewBackend.response(pending,true,"",{revision:"late",windows:[]});
+                compare(cached.previewRevision,"one");
+                previewBackend.response(previewBackend.serial,true,"",{revision:"two",windows:[]});
+                compare(cached.previewWindows.length,0);
+                cached.setWorkspacePreviewVisible("a",false);
+                compare(previewBackend.reads,0);
+                const sent = previewBackend.serial;
+                wait(250);
+                compare(previewBackend.serial,sent);
+            }
             function test_switcher() {
+                checkPreviewLifetime();
                 compare(styleBackend.sent.length, 0);
                 stylePreferences.ready = true;
                 compare(styleBackend.sent.length, 1);

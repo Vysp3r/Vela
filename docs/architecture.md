@@ -115,3 +115,8 @@ and About retains backend diagnostics.
 
 Screen Lock is implemented by `ScreenLockPage.qml`. The top-center workspace
 switcher remains independent of Settings.
+
+Hiding the last workspace preview or losing the display snapshot also cancels
+the scoped geometry read. A delayed reply cannot update a reopened popup.
+The last successful inventory and its revision stay together for quick
+reopening. Subsequent changed inventories destroy removed window objects.
