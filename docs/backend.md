@@ -157,7 +157,7 @@ immediately after sending. It waits for subscription replay to finish after a ha
 
 | Subscription | Method | Parameters / result |
 | --- | --- | --- |
-| `appearance` | `appearance.set` | `{light:bool}`; response `{colorScheme:"prefer-light" or "prefer-dark"}` |
+| `appearance` | `appearance.set` | `{light:bool}`; response `{colorScheme:"prefer-light" or "prefer-dark"}`. Updates the GSettings color scheme and switches Adwaita or adw-gtk3 users to `adw-gtk3` (light) or `adw-gtk3-dark` (dark). Other GTK themes and toolkit files are preserved. |
 | `desktop_style` | `appearance.style` | `{action:"read",icons:[names]}` or `{action:"apply",family,size,theme,icons:[names]}`; returns current font, point size, installed icon themes and resolved icon URLs. Reads never write configuration. Apply patches only font/icon defaults with staged toolkit files and rollback. |
 | `session` | no action | `state: {reconcile:true}` |
 | `night_light` | `night_light.set` | `{enabled,temperature}`; `state: {applied,error,requestId}` |

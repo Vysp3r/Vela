@@ -1,10 +1,11 @@
-//! Publish the shell's resolved preference without changing toolkit themes.
+//! Publish the resolved preference and matching GTK 3 theme.
 use gio::prelude::*;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
 const SCHEMA: &str = "org.gnome.desktop.interface";
 const KEY: &str = "color-scheme";
+const GTK_THEME: &str = "gtk-theme";
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,15 +32,31 @@ pub(crate) fn interface_settings(
 }
 
 fn settings(backend: Option<&gio::SettingsBackend>) -> Result<gio::Settings, &'static str> {
-    interface_settings(backend, &[KEY])
+    interface_settings(backend, &[KEY, GTK_THEME])
 }
 
 fn apply(settings: &gio::Settings, light: bool) -> Result<Value, &'static str> {
     let scheme = if light { "prefer-light" } else { "prefer-dark" };
-    if settings.string(KEY) != scheme {
+    let theme = if light { "adw-gtk3" } else { "adw-gtk3-dark" };
+    let current = settings.string(GTK_THEME);
+    // Keep explicitly selected third-party themes. Reconcile GTK even if the
+    // color scheme was already set by an earlier version of Vela.
+    let switch_theme = matches!(
+        current.as_str(),
+        "Adwaita" | "Adwaita-dark" | "adw-gtk3" | "adw-gtk3-dark"
+    ) && current != theme;
+    let switch_scheme = settings.string(KEY) != scheme;
+    if switch_scheme {
         settings
             .set_string(KEY, scheme)
             .map_err(|_| "The system color scheme could not be updated.")?;
+    }
+    if switch_theme {
+        settings
+            .set_string(GTK_THEME, theme)
+            .map_err(|_| "The GTK theme could not be updated.")?;
+    }
+    if switch_scheme || switch_theme {
         gio::Settings::sync();
     }
     Ok(json!({"colorScheme": scheme}))
@@ -66,7 +83,24 @@ mod tests {
     }
 
     #[test]
-    fn reports_both_schemes_without_changing_theme() {
+    fn follows_mode_and_repairs_stale_gtk_theme() {
+        let backend = gio::memory_settings_backend_new();
+        let settings = settings(Some(&backend)).unwrap();
+        settings.set_string(KEY, "prefer-dark").unwrap();
+        settings.set_string(GTK_THEME, "Adwaita").unwrap();
+        for (light, theme) in [
+            (false, "adw-gtk3-dark"),
+            (true, "adw-gtk3"),
+            (true, "adw-gtk3"),
+            (false, "adw-gtk3-dark"),
+        ] {
+            apply(&settings, light).unwrap();
+            assert_eq!(settings.string(GTK_THEME), theme);
+        }
+    }
+
+    #[test]
+    fn reports_both_schemes_without_changing_custom_theme() {
         let backend = gio::memory_settings_backend_new();
         let settings = settings(Some(&backend)).unwrap();
         settings.set_string("gtk-theme", "Private theme").unwrap();

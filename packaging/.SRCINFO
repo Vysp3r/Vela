@@ -52,6 +52,8 @@ pkgbase = vela
 	depends = ddcutil
 	depends = i2c-tools
 	depends = adwaita-fonts
+	depends = gtk3
+	depends = adw-gtk-theme
 	depends = adwaita-icon-theme
 	depends = qt5-wayland
 	depends = fontconfig
@@ -60,7 +62,7 @@ pkgbase = vela
 	depends = hyprpicker
 	depends = wl-clipboard
 	source = vela-0.1.19.tar.gz
-	sha256sums = 0e1bc85310d35e29e29d80b25a56e998c7533d7a8df1e4f19d2fa9f4a07ca05a
+	sha256sums = 2eb9b1e9fdf76358b5fa4c5034e5aac667509fa800855674d8ad271868b5739d
 
 pkgname = vela
 	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup

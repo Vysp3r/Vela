@@ -1,5 +1,10 @@
 # Shared desktop environment; personal additions belong in your private override.
 export QT_QPA_PLATFORM="wayland;xcb"
+# Let Qt Widgets use the current GTK palette without pinning a light or dark theme.
+if [ "${QT_QPA_PLATFORMTHEME+set}" != set ] && [ "${QT_STYLE_OVERRIDE+set}" != set ]; then
+    export QT_QPA_PLATFORMTHEME=gtk3
+    export QT_STYLE_OVERRIDE=Fusion
+fi
 export ELECTRON_OZONE_PLATFORM_HINT=auto
 export UWSM_APP_UNIT_TYPE=service
 export QT_AUTO_SCREEN_SCALE_FACTOR=1

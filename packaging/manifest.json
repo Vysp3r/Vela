@@ -418,6 +418,7 @@
     "tests/tst_ui_state.qml",
     "tests/tst_wallpaper_image.qml",
     "tests/ui.qml",
+    "tests/uwsm-env.sh",
     "tests/validation-manifest.json",
     "tests/wallpaper-activity.qml",
     "tests/wallpaper-benchmark.qml",
