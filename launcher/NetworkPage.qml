@@ -65,7 +65,7 @@ Item {
         text: root.networkService.busy ? root.networkService.actionStatusText || "Working…"
             : root.networkService.lastError || root.networkService.feedback || ""
         color: !root.networkService.busy && root.networkService.lastError ? root.theme.error : root.theme.secondaryText
-        onTextChanged: if (visible && text) Accessible.announce(text)
+        onTextChanged: if (visible && actionFeedback.text) Accessible.announce(actionFeedback.text)
     }
     Flickable {
         id: list
