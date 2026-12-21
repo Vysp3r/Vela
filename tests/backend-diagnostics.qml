@@ -81,7 +81,7 @@ ShellRoot {
             service.destroy();
         }
         Component { id: operationFactory; BackendOperation { subsystem: "brightness"; method: "brightness.request" } }
-        function report() { return JSON.parse(Backend.diagnosticSummary); }
+        function report() { return JSON.parse(Backend.diagnosticSummary()); }
         function status(name) { return report().subsystems.find(row => row.name === name).status; }
         function initTestCase() { Backend.monitor.enabled = false; }
         function cleanup() {
@@ -166,7 +166,7 @@ ShellRoot {
             Backend.monitor.recordDiagnostic("/SECRET/vela-backend: error while loading shared libraries: libexample.so.3: cannot open shared object file");
             verify(Backend.error.includes("libexample.so.3"));
             verify(Backend.error.includes(Backend.recoveryHint));
-            verify(!Backend.diagnosticSummary.includes("SECRET"));
+            verify(!Backend.diagnosticSummary().includes("SECRET"));
             compare(Backend.loaderLibrary("error: /SECRET/libexample.so.3"), "");
             compare(report().backend, "Inactive");
             compare(status("network"), "Inactive");
@@ -181,7 +181,7 @@ ShellRoot {
             frame("error", "network", {message:"SECRET"});
             frame("error", "SECRET", {message:"SECRET"});
             compare(status("network"), "Reconnecting");
-            verify(!Backend.diagnosticSummary.includes("SECRET"));
+            verify(!Backend.diagnosticSummary().includes("SECRET"));
             const before = report().reconnects;
             Backend.failed();
             frame("ready", "backend");
@@ -292,7 +292,7 @@ ShellRoot {
             Backend.failed();
             compare(errors.length,24);
             compare(report().activeOperations,0);
-            verify(!Backend.diagnosticSummary.includes("SECRET"));
+            verify(!Backend.diagnosticSummary().includes("SECRET"));
             operation.destroy();
         }
         function test_callbacksAndRecovery() {

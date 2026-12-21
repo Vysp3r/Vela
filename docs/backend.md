@@ -259,7 +259,7 @@ coverage in QML; DPMS retains compositor frame scheduling.
 
 ## Local diagnostics
 
-About → Copy diagnostics exports only allowlisted build identity, transport status,
+About → Copy diagnostics builds the report on demand and exports only allowlisted build identity, transport status,
 fixed subsystem names/statuses, pending callback and active scoped-operation counts,
 and a session-local successful-reconnection counter capped at one million. Unsubscribed modules show
 Inactive; subscribed modules distinguish Starting, Available and Reconnecting.

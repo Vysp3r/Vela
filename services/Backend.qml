@@ -26,15 +26,17 @@ QtObject {
     function startupError(library) {
         return "Vela backend unavailable. " + (library ? "Cannot load " + library + ". " : "") + recoveryHint;
     }
-    readonly property string diagnosticSummary: JSON.stringify({
-        application: "Vela", backend: !Object.keys(subscribers).length ? "Inactive" : ready ? "Connected" : "Reconnecting", protocol: 1,
-        build: build,
-        subsystems: subsystemNames.map(name => ({name: name, status: !subscribers[name] ? "Inactive"
-            : !ready ? "Reconnecting" : health[name] || "Starting"})),
-        pendingCallbacks: Object.keys(pending).length,
-        activeOperations: activeOperations,
-        reconnects: reconnects
-    }, null, 2)
+    function diagnosticSummary() {
+        return JSON.stringify({
+            application: "Vela", backend: !Object.keys(subscribers).length ? "Inactive" : ready ? "Connected" : "Reconnecting", protocol: 1,
+            build: build,
+            subsystems: subsystemNames.map(name => ({name: name, status: !subscribers[name] ? "Inactive"
+                : !ready ? "Reconnecting" : health[name] || "Starting"})),
+            pendingCallbacks: Object.keys(pending).length,
+            activeOperations: activeOperations,
+            reconnects: reconnects
+        }, null, 2);
+    }
     property var subscribers: ({})
     property var states: ({})
     property var errors: ({})

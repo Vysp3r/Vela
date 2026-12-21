@@ -73,7 +73,7 @@ Column {
             objectName: "copyDiagnostics"
             theme: root.theme; label: root.copied ? "Copied" : "Copy diagnostics"
             detail: "Copy build and connection status. No device names, paths, app titles or settings."
-            onActivated: { Quickshell.clipboardText = Backend.diagnosticSummary; root.copied = true; copiedTimer.restart(); }
+            onActivated: { Quickshell.clipboardText = Backend.diagnosticSummary(); root.copied = true; copiedTimer.restart(); }
         }
     }
     Timer { id: copiedTimer; interval: 2000; onTriggered: root.copied = false }
