@@ -18,6 +18,21 @@ TestCase {
         verify(Providers.search("settings").length <= 12);
         compare(Providers.search("unrelated missing thing").length, 0);
     }
+    function test_sharedRecords() {
+        verify(Object.isFrozen(Catalog.actions()));
+        for (const entry of Catalog.actions()) {
+            verify(Object.isFrozen(entry));
+            verify(Object.isFrozen(entry.fields.nameWords));
+        }
+        const result = Destinations.search("monitors")[0];
+        result.anchor = "changed";
+        compare(Destinations.search("monitors")[0].anchor,"displayOverview");
+        const entry = {name:"Éditeur",id:"éditeur",keywords:["RÉDIGER"],categories:["Création"]};
+        const fields = Search.normalize(entry,"Writer");
+        for (const query of ["éditeur","writer","rédiger","création","wri édi"])
+            compare(Search.search([fields],query)[0],entry);
+        compare(Search.search([fields],"x".repeat(201)).length,0);
+    }
     function test_removedProviders() {
         for (const query of ["2+3*4", "10 km to mi", "emoji heart", "symbol degree", ":smile:"])
             compare(Providers.search(query).length, 0, query);

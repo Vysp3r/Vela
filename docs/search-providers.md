@@ -49,3 +49,7 @@ The final merge walks the ranked application prefix once. For each Settings
 destination the highest rank wins, then an anchored result, then provider
 metadata. Equal candidates keep provider order. Only the small set of surviving
 actions is sorted, with explicit input positions for equal labels.
+
+Action labels and tokens are frozen at catalogue creation. Settings builds
+its normalized records on first search and returns fresh rows with query-specific
+scores. Provider ties follow the declared control and destination order.

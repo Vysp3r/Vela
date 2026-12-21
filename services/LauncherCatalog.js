@@ -1,3 +1,4 @@
+.import "AppSearch.js" as Ranking
 .import "SettingsDestinations.js" as Settings
 
 // Shared task labels, search aliases and tool destinations. Legacy IPC names stay stable.
@@ -19,14 +20,18 @@ function ipcRoute(page) {
     }
     return tasks.some(t => t.page === page) || page === "Power" ? {page:page} : null;
 }
-function actions() {
+function buildActions() {
     // Settings-backed tasks keep their IPC routes, but search uses the canonical
     // Settings record so Notifications does not also appear as a shell action.
     return tasks.filter(t => !settingsDestination(t.page))
         .map(t => ({name:t.title, page:t.page, kind:"action", genericName:"Shell action", keywords:t.keywords || ""}))
         .concat(Settings.destinations.map(d => ({
             name:d.title, destination:d.id, kind:"action", genericName:"Settings",
-            searchNames:[d.title.toLowerCase()],
             keywords:d.keywords.toLowerCase()
         }))).concat([{name:"Lock session", kind:"action", action:"lock", genericName:"Shell action"}]);
 }
+var actionRecords = Object.freeze(buildActions().map(entry => {
+    entry.fields = Ranking.staticFields(entry.name,entry.genericName,entry.keywords);
+    return Object.freeze(entry);
+}));
+function actions() { return actionRecords; }

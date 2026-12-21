@@ -2,17 +2,15 @@
 
 function normalize(entry, displayName) {
     const name = displayName.toLowerCase();
-    const originalName = entry.name || "";
-    const fields = {entry: entry, displayName: displayName,
-        name: name, originalName: originalName === displayName ? name : originalName.toLowerCase(),
-        generic: (entry.genericName || "").toLowerCase(), id: (entry.id || "").toLowerCase(),
-        keywords: (entry.keywords || []).join(" ").toLowerCase(),
-        categories: (entry.categories || []).join(" ").toLowerCase()};
-    fields.names = fields.name === fields.originalName ? [fields.name] : [fields.name, fields.originalName];
-    const names = fields.names.join(" ");
-    fields.nameWords = names.split(/[\s._-]+/);
-    fields.haystack = [names, fields.generic, fields.keywords, fields.categories].join(" ");
-    return fields;
+    const original = entry.name || "";
+    const alias = original && original !== displayName ? original.toLowerCase() : "";
+    const names = alias && alias !== name ? name + " " + alias : name;
+    const generic = (entry.genericName || "").toLowerCase();
+    const keywords = entry.keywords, categories = entry.categories;
+    return {entry, displayName, name, alias, generic, id:(entry.id || "").toLowerCase(),
+        nameWords:names.split(/[\s._-]+/),
+        haystack:names + " " + generic + " " + (keywords ? keywords.join(" ").toLowerCase() : "")
+            + " " + (categories ? categories.join(" ").toLowerCase() : "")};
 }
 
 // One insertion, deletion, substitution or adjacent transposition. Short queries
@@ -56,17 +54,15 @@ function matchNameWords(words, nameWords, fuzzy) {
 function score(fields, query, fuzzy, queryWords) {
     if (!queryWords) query = query.trim().toLowerCase();
     if (!query || query.length > 200) return 0;
-    const names = fields.names || [fields.name || "", fields.originalName || ""];
-    if (fields.id === query || names.includes(query)) return 100;
-    for (let i = 0; i < names.length; i++) if (names[i].startsWith(query)) return 80;
-    for (let i = 0; i < names.length; i++) if (names[i].includes(query)) return 60;
+    const name = fields.name, alias = fields.alias;
+    if (fields.id === query || name === query || alias === query) return 100;
+    if (name.startsWith(query) || (alias && alias.startsWith(query))) return 80;
+    if (name.includes(query) || (alias && alias.includes(query))) return 60;
     const words = queryWords || query.split(/\s+/);
-    // A single word matching a name token already matched the name substring.
-    const nameWords = words.length > 1 || fuzzy
-        ? fields.nameWords || names.join(" ").split(/[\s._-]+/) : null;
-    if (words.length > 1 && matchNameWords(words, nameWords, false)) return 55;
-    if ((fields.generic || "").includes(query)) return 45;
-    const haystack = fields.haystack || names.concat([fields.generic || "", fields.keywords || "", fields.categories || ""]).join(" ");
+    if (words.length > 1 && matchNameWords(words, fields.nameWords, false)) return 55;
+    if (fields.generic.includes(query)) return 45;
+    const haystack = fields.haystack;
+    if (words.length === 1 && !fuzzy) return haystack.includes(query) ? 30 : 0;
     let literal = true;
     for (let i = 0; i < words.length; i++) {
         if (!haystack.includes(words[i])) {
@@ -75,7 +71,7 @@ function score(fields, query, fuzzy, queryWords) {
         }
     }
     if (literal) return 30;
-    if (fuzzy && matchNameWords(words, nameWords, true)) return 10;
+    if (fuzzy && matchNameWords(words, fields.nameWords, true)) return 10;
     return 0;
 }
 
@@ -121,9 +117,16 @@ function compareMatch(rank, label, entry, other) {
 }
 function search(index, query) { return ranked(index, query).map(match => match.entry); }
 
+function staticFields(title, description, keywords) {
+    const name = title.toLowerCase().replace(/^open /, "");
+    const generic = (description || "").toLowerCase();
+    return Object.freeze({name, generic, nameWords:Object.freeze(name.split(/[\s._-]+/)),
+        haystack:name + " " + generic + " " + (keywords || "").toLowerCase()});
+}
+
 function entryScore(entry, query) {
-    return entry.searchRank || score({names:entry.searchNames, name: (entry.name || "").toLowerCase().replace(/^open /, ""),
-        generic: (entry.genericName || "").toLowerCase(), keywords: entry.keywords || ""}, entry.kind === "action" ? query.replace(/^open\s+/, "") : query, false);
+    return entry.searchRank || score(entry.fields || staticFields(entry.name, entry.genericName, entry.keywords),
+        entry.kind === "action" ? query.replace(/^open\s+/, "") : query, false);
 }
 function merge(apps, entries, query) {
     // Pick the canonical result before alphabetizing unrelated destinations.
