@@ -68,11 +68,9 @@ pub async fn emit(out: &Output, value: Value) -> Result<(), ()> {
         .map_err(|_| ())
 }
 pub async fn state(out: &Output, subsystem: &str, data: Value) -> Result<(), ()> {
-    emit(
-        out,
-        json!({"v":1,"type":"state","subsystem":subsystem,"data":data}),
-    )
-    .await
+    let mut frame = json!({"v":1,"type":"state","subsystem":subsystem});
+    frame["data"] = data;
+    emit(out, frame).await
 }
 pub async fn status(out: &Output, subsystem: &str, ready: bool) -> Result<(), ()> {
     emit(out, if ready {json!({"v":1,"type":"ready","subsystem":subsystem})}
@@ -106,6 +104,26 @@ mod tests {
         exact.insert(0, b'a');
         assert_eq!(frame(&mut exact.as_slice()).await, Err("frame_too_large"));
     }
+    #[tokio::test]
+    async fn outbound_frames_move_the_owned_payload() {
+        let (out, mut frames) = mpsc::channel(1);
+        for response in [false, true] {
+            let data = json!({"items":["x".repeat(64 * 1024)]});
+            let original = data["items"][0].as_str().unwrap().as_ptr();
+            if response {
+                crate::runtime::reply(&out, 7, Ok(data)).await;
+            } else {
+                state(&out, "network", data).await.unwrap();
+            }
+            let frame = frames.recv().await.unwrap();
+            assert_eq!(frame["type"], if response { "response" } else { "state" });
+            assert_eq!(
+                frame["data"]["items"][0].as_str().unwrap().as_ptr(),
+                original
+            );
+        }
+    }
+
     #[tokio::test]
     async fn partial_and_eof() {
         use tokio::io::AsyncWriteExt;

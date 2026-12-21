@@ -43,7 +43,11 @@ pub struct Work {
 }
 pub async fn reply(out: &Output, id: u64, result: Result<Value, Error>) {
     let value = match result {
-        Ok(data) => json!({"v":1,"type":"response","id":id,"ok":true,"data":data}),
+        Ok(data) => {
+            let mut frame = json!({"v":1,"type":"response","id":id,"ok":true});
+            frame["data"] = data;
+            frame
+        }
         Err(error) => {
             json!({"v":1,"type":"response","id":id,"ok":false,"code":"operation_failed","message":error})
         }
