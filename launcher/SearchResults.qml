@@ -54,9 +54,10 @@ ListView {
     Component.onCompleted: reconcileEntries()
     currentIndex: appState.selectedIndex
     onCurrentIndexChanged: { if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain) }
+    property AppMenu activeMenu: null
     function openSelectedMenu() {
         const item = itemAtIndex(currentIndex) as SearchDelegate;
-        if (item && !item.modelData.kind) item.openMenu();
+        if (item) item.openMenu();
     }
     delegate: SearchDelegate {}
     component SearchDelegate: Rectangle {
@@ -66,7 +67,10 @@ ListView {
             root.appState.selectedIndex = index;
             root.focusSearchRequested();
         }
-        function openMenu() { menu.popup(); }
+        function openMenu() {
+            if (root.activeMenu && root.activeMenu !== menu) root.activeMenu.close();
+            if (!modelData.kind) menu.popup();
+        }
         required property int index
         required property var entry
         readonly property var modelData: entry
@@ -98,6 +102,8 @@ ListView {
             onModifyRequested: argv => root.modifyRequested(argv)
             id: menu
             objectName: "searchResultMenu"
+            onAboutToShow: root.activeMenu = menu
+            onClosed: if (root.activeMenu === menu) root.activeMenu = null
             theme: root.theme
             ShellMenuItem {
                 theme: root.theme
@@ -111,7 +117,10 @@ ListView {
             onEntered: row.select()
             onPositionChanged: if (!pressed) row.select()
             onPressed: row.select()
-            onClicked: event => { if (event.button === Qt.RightButton && !row.modelData.kind) menu.popup(); else if (event.button === Qt.LeftButton) root.activated(row.index); }
+            onClicked: event => {
+                if (event.button === Qt.RightButton) row.openMenu();
+                else if (event.button === Qt.LeftButton) root.activated(row.index);
+            }
         }
     }
 }
