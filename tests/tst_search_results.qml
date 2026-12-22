@@ -106,6 +106,28 @@ TestCase {
         tryCompare(menu, "visible", false);
         compare(activation.count, 0);
     }
+    function test_right_click_setting_dismisses_unpin_data() {
+        return [{tag: "default", automatic: true}, {tag: "explicit", automatic: false}];
+    }
+    function test_right_click_setting_dismisses_unpin(data) {
+        prefs.favorites = ["a"];
+        const app = results.itemAtIndex(0);
+        const menu = findChild(app, "searchResultMenu");
+        // Exercise the row handler even when the overlay leaves the menu open.
+        const policy = menu.closePolicy;
+        if (!data.automatic) menu.closePolicy = Popup.CloseOnEscape;
+        mouseClick(app, 30, app.height / 2, Qt.RightButton);
+        tryCompare(menu, "opened", true);
+        compare(menu.itemAt(0).text, "Unpin");
+
+        const setting = results.itemAtIndex(2);
+        mouseClick(setting, setting.width - 30, setting.height / 2, Qt.RightButton);
+        menu.closePolicy = policy;
+        tryCompare(menu, "visible", false);
+        verify(!findChild(setting, "searchResultMenu").visible);
+        compare(prefs.favorites.join(), "a");
+        compare(activation.count, 0);
+    }
     function test_left_click_survives_refresh() {
         const row = results.itemAtIndex(1);
         const point = row.mapToItem(results, 30, row.height / 2);
