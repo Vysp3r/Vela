@@ -32,7 +32,7 @@
                 prefs.setEmail({enabled:true,accounts:[personal,studio]});
                 keys.wait(450);
                 function update(id,items,fresh) {
-                    mail.receive({generation:mail.generation,id:id,folder:"INBOX",count:items.length,
+                    mail.receive({generation:mail.generation,id:id,folder:"INBOX",validity:1,count:items.length,
                         fresh:fresh,newest:3,messages:items.map((m,i) => ({id:id,folder:"INBOX",validity:1,uid:3-i,
                             sender:m[0],subject:m[1],time:Date.UTC(2026,11,22,15,42-i*21)}))});
                 }
@@ -82,6 +82,14 @@
                 deliver(3,"Calendar","New event","Team meeting");
                 if (!dot.visible) throw Error("New alert while reading email");
                 shot(popup.contentItem.parent,"popup");
+                const first = mail.accounts[0].messages[0];
+                if (!mail.canRead(first) || mail.canRead(Object.assign({},first,{validity:2}))) throw Error("Mailbox validity");
+                mail.receive({generation:mail.generation,id:"personal",folder:"INBOX",error:"network"});
+                keys.wait(100);
+                if (mail.canRead(first) || root.findItem(popup.contentItem,"markEmailRead").enabled || mail.count !== 3)
+                    throw Error("Disconnected mail must be read-only");
+                update("personal",items,0);
+                if (!mail.canRead(first)) throw Error("Read action after reconnect");
                 theme.uiScale=1.25; keys.wait(120);
                 if (popup.height > launcher.height || popup.width > launcher.width) throw Error("Popup outside screen");
                 theme.uiScale=1;

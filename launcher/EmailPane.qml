@@ -70,6 +70,8 @@ Flickable {
                         }
                         StatusButton {
                             id: readButton
+                            objectName: "markEmailRead"
+                            enabled: root.service.canRead(entry.modelData)
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             theme: root.theme

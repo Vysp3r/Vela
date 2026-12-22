@@ -92,7 +92,13 @@ Scope {
         if (monitoring && worker.running) worker.write(JSON.stringify(data)+"\n");
     }
     function refresh() { error = ""; send({op:"refresh"}); }
+    function canRead(message) {
+        const row = snapshots[JSON.stringify([message.id,message.folder])];
+        return monitoring && worker.running && !!row && !row.error && row.validity === message.validity;
+    }
     function read(message) {
+        // A live popup can outlast its connection or mailbox generation.
+        if (!canRead(message)) { error = describe("stale"); return; }
         send({op:"read",id:message.id,folder:message.folder,validity:message.validity,uid:message.uid});
     }
     function open(url) { if (url && url.startsWith("https://")) Qt.openUrlExternally(url); }
