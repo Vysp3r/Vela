@@ -128,7 +128,7 @@ Do not uninstall the fallback packages or delete the recovery record beforehand.
 ## Validation and remaining acceptance
 
 ```sh
-scripts/vela-tools fixture package-lifecycle /path/to/all-five-split-archives-*.pkg.tar.zst
+scripts/vela-tools fixture package-lifecycle /path/to/all-six-split-archives-*.pkg.tar.zst
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_sddm.qml
 ```
 

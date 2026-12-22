@@ -12,6 +12,7 @@ pkgbase = vela
 	checkdepends = hyprsunset
 	makedepends = cargo
 	makedepends = pkgconf
+	makedepends = openssl
 	depends = quickshell>=0.3.1
 	depends = qt6-base
 	depends = qt6-declarative
@@ -62,12 +63,13 @@ pkgbase = vela
 	depends = hyprpicker
 	depends = wl-clipboard
 	source = vela-0.1.21.tar.gz
-	sha256sums = c077071535103160d426353697af8f8b9cdcca50da05fd71b8caddbd9164694b
+	sha256sums = e7b23f6ed4500c077822666622b7367c6c9e103e77eb66ce27609bf8ce4c67d0
 
 pkgname = vela
 	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup
 	optdepends = vela-hyprlock-config: optional Vela lock-screen appearance
 	optdepends = vela-hypridle-config: optional idle and lock-before-sleep setup
+	optdepends = vela-email-notifier: IMAP unread counts and email notifications
 	optdepends = hyprsunset: Night Light controls
 	optdepends = gnome-keyring: optional Secret Service and login keyring
 	optdepends = librewolf: suggested web browser
@@ -110,6 +112,18 @@ pkgname = vela-hypridle-config
 	depends = vela-hyprlock-config=0.1.21-1
 	depends = hypridle
 
+pkgname = vela-email-notifier
+	pkgdesc = Optional IMAP email notifications for Vela
+	depends = vela=0.1.21-1
+	depends = glibc
+	depends = libgcc
+	depends = libgcc_s.so
+	depends = openssl
+	depends = libssl.so
+	depends = libcrypto.so
+	depends = ca-certificates
+	depends = org.freedesktop.secrets
+
 pkgname = vela-desktop
 	pkgdesc = Recommended Vela desktop integrations (activation remains explicit)
 	arch = any
@@ -117,4 +131,5 @@ pkgname = vela-desktop
 	depends = vela-sddm-config=0.1.21-1
 	depends = vela-hyprlock-config=0.1.21-1
 	depends = vela-hypridle-config=0.1.21-1
+	depends = vela-email-notifier=0.1.21-1
 	depends = hyprsunset

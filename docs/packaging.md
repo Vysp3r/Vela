@@ -1,7 +1,7 @@
 # Arch packaging
 
-The local recipe is `packaging/PKGBUILD`, with generated `packaging/.SRCINFO`. It builds both
-locked Rust backends once and produces five split packages from one source archive.
+The local recipe is `packaging/PKGBUILD`, with generated `packaging/.SRCINFO`. It builds the
+locked Rust backends once and produces six split packages from one source archive.
 Each runtime file has exactly one package owner. Package staging disables
 `ShellRoot.settings.watchFiles` in the installed entry point; development source
 keeps it enabled. This works through the user config symlink as well as the system
@@ -30,7 +30,7 @@ The core recipe lists PulseAudio, GLib/GIO and libgcc shared objects alongside t
 provider packages. Makepkg records SONAME versions and ELF class in the binary package.
 Arch supplies libc, libm and the ELF loader through glibc without individual SONAME
 provides. CI compares each executable's direct `readelf -Wd` requirements with the
-core package's own metadata after disposable installation. Use a matching `.so`
+owning package’s metadata after disposable installation. Use a matching `.so`
 dependency for new native libraries. Review any provider without SONAME metadata
 explicitly. The lifecycle fixture also runs `ldd -r` with loader overrides removed
 to catch unresolved dependencies, missing symbols and a return of libdisplay-info.
@@ -38,7 +38,7 @@ to catch unresolved dependencies, missing symbols and a return of libdisplay-inf
 ## GitHub release downloads
 
 Successful main-branch, version-tag and manually triggered GitHub validation runs retain a
-`native-packages` artifact with the five split packages, SHA-256 checksums, recipe,
+`native-packages` artifact with the six split packages, SHA-256 checksums, recipe,
 and corresponding source archive. Only builds that pass the disposable pacman
 lifecycle checks produce this artifact. Push a `v<version>` tag matching `pkgver`
 to GitHub to create a release draft. The workflow adds the validated assets and
@@ -58,13 +58,14 @@ See [Testing](testing.md#mandatory-validation-entry-point) for the release check
 | `vela-sddm-config` | `integrations/desktop/sddm/`: theme, config template and reviewed migration helper. Requires the matching Vela version, SDDM and GNOME Keyring for its supported login workflow. |
 | `vela-hyprlock-config` | `integrations/shared-theme/templates/hyprlock.conf`. Requires matching Vela and Hyprlock. |
 | `vela-hypridle-config` | `integrations/desktop/hypridle.conf`. Requires matching Vela, Hypridle and `vela-hyprlock-config` for its supported lock-before-sleep defaults. |
-| `vela-desktop` | Metapackage for matching core and all three integration packages, plus Hyprsunset. No duplicate configuration payload; desktop applications remain optional. |
+| `vela-email-notifier` | IMAP worker and capability marker. Requires matching Vela, OpenSSL, system CA certificates and an org.freedesktop.secrets provider. |
+| `vela-desktop` | Metapackage for matching core and all four optional packages, plus Hyprsunset. No duplicate configuration payload; desktop applications remain optional. |
 
 For a local source build or downloaded release archives, install only the generated
 core `vela-<version>-<release>-x86_64.pkg.tar.zst`
 for an existing desktop. Install the integration archives you want in the same
 `pacman -U` transaction; the idle package also needs the lock package. For the
-complete recommended desktop, install all five generated archives together.
+complete recommended desktop, install all six generated archives together.
 When published through a local repository, selecting `vela-desktop` resolves the
 matching integration packages automatically. The `vela-desktop` command itself
 continues to belong to the core package; it is not supplied by the metapackage.
@@ -99,6 +100,7 @@ and Night Light reports its absence.
 | Path | Ownership |
 | --- | --- |
 | `/usr/share/quickshell/vela` | Read-only QML, integration helpers, assets and focused docs |
+| `/usr/lib/vela/vela-email-notifier` | Optional shell-owned IMAP child, started only when needed |
 | `/usr/lib/vela/vela-backend`, `vela-tray-bridge` | Compiled shared and XEmbed tray backends |
 | `/usr/lib/systemd/user/vela.service` | Packaged graphical-session unit; not automatically enabled |
 | `/usr/bin/vela` | Quickshell launcher; adds `/usr/share` to its child config search path |
@@ -215,7 +217,7 @@ scripts/vela-tools fixture package-smoke /tmp/vela-package-root
 The payload test stages real runtime sources and evaluates the packaged desktop loader
 under a fake Hyprland API, using a private config link. It verifies shared helper executable
 permissions and preserves private configuration through the disposable upgrade/removal test.
-It checks disjoint ownership, metapackage dependencies, all eight optional-template
+It checks disjoint ownership, metapackage dependencies, all sixteen optional-package
 combinations (including incomplete manually staged ones), core-only setup, and
 private-file preservation after removing optional package payloads.
 Lua is required. The shell smoke requires Quickshell, Cage and `dbus-run-session`; missing
@@ -229,10 +231,11 @@ not establish that the selected backend was freshly built. Host services and har
 disconnected during this composition check. Validate real binary builds, package-manager lifecycle and a fresh
 session separately. Neither command changes installed files or personal desktop policy.
 
-To validate actual package transactions, pass all five built archives:
+To validate actual package transactions, pass all six built archives:
 
 ```sh
 scripts/vela-tools fixture package-lifecycle /path/to/vela-0.1.0-2-x86_64.pkg.tar.zst \
+  /path/to/vela-email-notifier-0.1.0-2-x86_64.pkg.tar.zst \
   /path/to/vela-{sddm-config,hyprlock-config,hypridle-config,desktop}-0.1.0-2-any.pkg.tar.zst
 ```
 
@@ -277,7 +280,7 @@ makepkg --syncdeps
 ```
 
 The recipe sets a package-local `CARGO_TARGET_DIR` for build and checks and stages
-both binaries from that directory, regardless of the inherited environment.
+all three binaries from that directory, regardless of the inherited environment.
 Install all declared build/check dependencies in the container. Hyprsunset is a
 check dependency because mandatory tests reject skipped optional-tool checks;
 it remains optional on the host. The recipe exports the fresh backend identity for

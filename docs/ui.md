@@ -77,14 +77,16 @@ with user overrides first. Missing files, unavailable pins and missing editors
 omit the action. The editor handles saving. Vela passes the path through the
 normal application launch flow and does not create copies on open.
 
-The status row order is Network/VPN, Bluetooth, Sound, Battery, Settings and Power.
+The status row order is Notifications, Network/VPN, Bluetooth, Sound, Battery, Settings and Power.
 Network remains available for a present non-loopback device while disconnected;
 Bluetooth remains available for an adapter while off. Sound hides only when no input
 or output devices exist. VPN indication appears only for an active VPN. The battery
 icon fills to match the system battery's charge. Its tooltip shows the exact reading.
 Hidden controls leave no spacing or keyboard stop. If a device disappears, focus moves
 to an available control, with Settings as fallback.
-Notifications remain available through Settings/search; screenshots remain searchable.
+The bell opens notification history. Right-click or the Menu key offers Do Not
+Disturb, Clear history and notification settings. Notification settings and
+screenshots remain searchable.
 Both retain their IPC.
 
 TrayMenu uses QsMenuOpener for DBusMenu exports and ShellMenuItem rows in a
@@ -206,9 +208,24 @@ behavior requires a separate session check.
   values automatically; brightness refreshes on opening and display changes.
 - **Notifications:** Settings offers Do Not Disturb for 30 minutes, one hour or until
   turned off. Timed mode displays the local end time and resumes future popups when
-  it expires. Settings also controls Message previews. Live popups preserve
-  expiry, replacement, actions and preview privacy; only the first three visible notices
-  instantiate cards. No history or collection UI is retained.
+  it expires. Only the first three visible notices instantiate cards. Hovering
+  pauses expiry. Clicking the body invokes a default action if available and
+  previews are enabled. Critical alerts bypass DND and have a distinct border.
+  Ordinary desktop notifications received in DND still enter history quietly.
+  The bell has one dot for unseen entries. Opening Notifications clears the dot
+  across displays. The Email tab is available while monitoring and keeps its own
+  unread count. Reading history or clearing it never changes mailbox flags.
+  History groups entries by application, newest group first. Replacements update
+  one row. Expiry keeps the snapshot and drops actions. Dismissal and sender
+  withdrawal remove the row. Transient notifications skip history entirely.
+  History keeps up to 100 entries in the session. Remember notifications across
+  sessions defaults to off. Enabling it reveals a retention choice of one day
+  (default), seven days or thirty days. Email loads fresh unread data on every
+  start when monitoring is enabled, independently of this switch.
+  The private file at `$XDG_STATE_HOME/vela/notifications.json` stores app identity,
+  timestamp, seen state and email classification. Saving bounded preview text
+  requires explicit opt-in. Mail previews, actions and live IDs never go to disk.
+  Disabling previews redacts existing rows. Session-only mode empties the file.
 - **Screenshots:** the toolbar keeps area, delay, Take Screenshot and Options in tab order.
   Controls wrap and the toolbar scrolls when it reaches the available screen height.
   Availability feedback names tools required for the selected mode. Missing clipboard

@@ -130,7 +130,7 @@ The packaging tests evaluate the staged Hyprland loader with private overrides a
 compositor API. Installation tests use disposable directories and `--no-service`.
 
 For install/setup changes, also run `scripts/vela-tools fixture setup-lifecycle` and the
-[split-package lifecycle check](packaging.md), supplying all five built archives. Never use the current desktop as a disposable
+[split-package lifecycle check](packaging.md), supplying all six built archives. Never use the current desktop as a disposable
 installation fixture. Private configuration must survive upgrade/removal.
 
 ## Live acceptance
@@ -271,3 +271,32 @@ resolves a 4,096-name Unicode catalogue through the actual backend.
 
 See [login validation](login.md#validation-and-remaining-acceptance) for the isolated
 migration and QML tests, real greeter preview and next-boot acceptance boundary.
+
+## Optional email checks
+
+Run in private scratch storage from the checkout. The integration test uses
+OpenSSL, jq, gnome-keyring-daemon and a private session bus without activation.
+The generated certificate is trusted only by the test processes. No external
+provider or existing login is needed. The GUI fixture uses Cage with headless
+wlroots, the production launcher and synthetic worker events. It exercises
+the bell, grouped history, seen state, privacy, retention, dismissal and mail
+counts independently. The private notification integration test also checks
+replacement, hover expiry, transient exclusion and shell reload.
+
+```sh
+~/.local/bin/codex-build-tmp env PROFILE_FLAG=--release bash tests/run-email.sh
+~/.local/bin/codex-build-tmp bash -ec '
+  export CARGO_TARGET_DIR="$TMPDIR/build"
+  cargo build --locked --manifest-path backend/Cargo.toml
+  cargo build --locked --manifest-path tools/Cargo.toml
+  export VELA_TEST_BACKEND="$CARGO_TARGET_DIR/debug/vela-backend"
+  export VELA_TEST_TOOLS="$CARGO_TARGET_DIR/debug/vela-tools"
+  bash tests/run-email-ui.sh
+'
+```
+
+Pass an existing destination directory to the UI wrapper to export screenshots.
+The mock reports Linux process CPU ticks, RSS, PSS and IMAP command deltas for
+a quiet interval, then checks shutdown. These exclude compositor and keyring
+costs. Verify real provider policies, suspend, mixed-DPI outputs and browser
+launch separately in a consenting test session.

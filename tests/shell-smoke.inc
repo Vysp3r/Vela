@@ -61,6 +61,12 @@
                 Qt.quit(); return;
             }
             screenshotToolbar.close();
+            shellNotificationCenter.showEmail("Synthetic sender","Synthetic subject",[]);
+            if (shellNotificationCenter.notices[0]?.summary !== "Synthetic sender") { console.log("ROOT_SMOKE_FAIL: email notification"); Qt.quit(); return; }
+            shellNotificationCenter.clearEmail(true);
+            const history = shellNotificationCenter.history;
+            if (!history.unseen || history.entries[0].live || history.serialize().includes("Synthetic")) { console.log("ROOT_SMOKE_FAIL: private history"); Qt.quit(); return; }
+            shellNotificationCenter.clearHistory();
             if ("recordingState" in shellCaptureService) {
                 console.log("ROOT_SMOKE_FAIL: recording remains"); Qt.quit(); return;
             }

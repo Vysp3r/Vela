@@ -36,6 +36,7 @@ ShellRoot {
         fontPointSize: shellPreferences.fontPointSize
     }
     Preferences {
+        emailService: mail
         id: shellPreferences
         colorSchemeError: shellAppearanceService.error
         desktopAppearance: shellDesktopAppearance
@@ -124,6 +125,7 @@ ShellRoot {
 
     ReloadNotice { theme: shellTheme }
     NotificationWindow { id: shellNotificationCenter; theme: shellTheme; preferences: shellPreferences }
+    EmailService { id: mail; preferences: shellPreferences; notifications: shellNotificationCenter; network: shellNetworkService }
     VolumeOsd { theme: shellTheme }
 
     IpcHandler {

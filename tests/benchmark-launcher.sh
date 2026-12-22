@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-cp services/{AppSearch,SearchProviders,LauncherCatalog,SettingsDestinations}.js "$dir"
+cp services/{AppSearch,SearchProviders,LauncherCatalog,SettingsDestinations,Email}.js "$dir"
 {
     cat <<'QML'
 import QtQuick

@@ -13,12 +13,12 @@
                     throw Error("Fresh Settings did not open Network under Connectivity");
                 const sections=["connectivity","sound","displays","power","appearance","notifications","keyboard.help","system.about"];
                 const childRoutes = {
-                    "network":"connectivity", "bluetooth":"connectivity", "appearance.wallpaper":"appearance",
+                    "notifications.email":"notifications", "network":"connectivity", "bluetooth":"connectivity", "appearance.wallpaper":"appearance",
                     "sound.input":"sound", "sound.applications":"sound",
                     "displays.brightness":"displays", "displays.night-light":"displays", "privacy.lock":"power"
                 };
                 const sharedPages = {"connectivity":"network", "privacy.lock":"power"};
-                const submenuPages = ["network", "bluetooth", "sound", "sound.input", "sound.applications",
+                const submenuPages = ["notifications", "notifications.email", "network", "bluetooth", "sound", "sound.input", "sound.applications",
                     "displays", "displays.brightness", "displays.night-light", "appearance", "appearance.wallpaper"];
                 const routes = sections.concat(Object.keys(childRoutes));
                 for(const mode of ["desktop","scaled","large-text","narrow"]) {

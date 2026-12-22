@@ -592,8 +592,7 @@ ShellRoot {
                     mock.connected = [{type: "ethernet", state: "connected"}];
                     mock.status = Object.assign({}, mock.status, {available: true, powered: true});
                     keys.wait(30);
-                    if (root.findItem(statusRow, "statusNotificationsButton")) throw Error("Removed Notifications footer button remains");
-                    const orderedControls = ["statusNetworkButton", "statusBluetoothButton", "statusAudioButton",
+                    const orderedControls = ["statusNotificationsButton", "statusNetworkButton", "statusBluetoothButton", "statusAudioButton",
                         "statusBatteryButton", "shellSettingsButton", "statusPowerButton"];
                     let previousRight = -1;
                     for (const name of orderedControls) {
@@ -842,6 +841,7 @@ ShellRoot {
                     if (item("lightStartTime").text !== "08:45") throw Error("Appearance draft lost on navigation");
                     item("themeModeCombo").activated(root.step >= pages.length ? 1 : 2);
                     visit("notifications");
+                    if (item("rememberNotifications").checked || item("historyRetention").visible) throw Error("History must default to session only");
                     if (!item("notificationDnd") || !item("notificationPreviews") || item("notificationApp-Test app") || item("notificationAppPreviews")) throw Error("Notifications includes removed app settings");
                     visit("privacy.lock");
                     keys.tryVerify(() => sessionTools.ready && !sessionTools.busy, 6500);

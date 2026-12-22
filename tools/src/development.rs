@@ -10,7 +10,7 @@ use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const BACKENDS: [&str; 2] = ["vela-backend", "vela-tray-bridge"];
+const BACKENDS: [&str; 3] = ["vela-backend", "vela-tray-bridge", "vela-email-notifier"];
 
 #[derive(Args)]
 pub struct Options {

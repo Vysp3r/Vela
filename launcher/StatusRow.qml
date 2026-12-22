@@ -7,6 +7,8 @@ Item {
     required property var audioService
 
     property var powerService: null
+    property var emailService: null
+    property var notificationCenter: null
     required property var theme
     required property var appState
     required property var trayService
@@ -26,6 +28,7 @@ Item {
     function focusFirstControl() {
         const tray = trayItems.itemAt(0);
         if (tray) { tray.forceActiveFocus(); return; }
+        if (bell.visible) { bell.forceActiveFocus(); return; }
         for (let index = 0; index < fixedButtons.count; index++) {
             const button = fixedButtons.itemAt(index) as DeviceButton;
             if (button && button.availableInRow && button.enabled) { button.forceActiveFocus(); return; }
@@ -209,6 +212,14 @@ Item {
         Row {
             id: fixed
             objectName: "fixedSystemButtons"
+            NotificationButton {
+                id: bell
+                theme: root.theme
+                service: root.emailService
+                center: root.notificationCenter
+                appState: root.appState
+                navigateUp: () => root.focusAppsRequested()
+            }
             spacing: root.theme.tight
             Repeater {
                 id: fixedButtons

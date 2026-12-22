@@ -332,6 +332,7 @@ Item {
         if(id === "displays.brightness" || id === "displays.night-light") return comfortPage;
         if(id === "appearance.wallpaper") return wallpaperPage;
         if(id.indexOf("appearance") === 0) return appearancePage;
+        if(id === "notifications.email") return emailPage;
         if(id.indexOf("notifications") === 0) return notificationsPage;
         if(id === "keyboard.help") return keyboardHelpPage;
         if(id === "system.about") return aboutPage;
@@ -441,6 +442,7 @@ Item {
         }
     }
 
+    Component { id:emailPage; EmailSettings { theme:root.theme; service:root.preferences.emailService || null } }
     Component { id:notificationsPage; NotificationsSettings {theme:root.theme;preferences:root.preferences;notificationCenter:root.notificationCenter} }
 
     Component {

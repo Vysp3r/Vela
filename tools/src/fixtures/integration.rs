@@ -19,6 +19,7 @@ pub fn run(root: &Path) -> Result<()> {
             "services",
             &[
                 "PrivacyPolicy.js",
+                "Email.js",
                 "Snapshot.qml",
                 "NetworkService.qml",
                 "BackendOperation.qml",
@@ -33,6 +34,7 @@ pub fn run(root: &Path) -> Result<()> {
             "notifications",
             &[
                 "NotificationStore.qml",
+                "NotificationHistory.qml",
                 "NotificationWindow.qml",
                 "NotificationCard.qml",
             ][..],
@@ -273,6 +275,13 @@ pub fn run(root: &Path) -> Result<()> {
     for id in queued {
         close(id)?;
     }
+    ipc("clearHistory", 200)?;
+    notify("hover", 800, "{}", 0)?;
+    expect(&|s| s["live"] == 1)?;
+    ipc("pauseFirst", 1000)?;
+    assert_eq!(state()["live"], 1);
+    ipc("resumeFirst", 200)?;
+    expect(&|s| s["live"] == 0 && s["history"] == json!(["hover"]))?;
     let identical = notify("identical", 700, "{}", 0)?;
     std::thread::sleep(std::time::Duration::from_millis(450));
     notify("identical", 700, "{}", identical)?;
@@ -288,11 +297,16 @@ pub fn run(root: &Path) -> Result<()> {
     expect(&|state| state["live"] == 4)?;
     ipc("reload", 1000)?;
     assert_eq!(state()["live"], 4);
+    assert_eq!(
+        state()["history"],
+        json!(["timed", "critical", "replaced", "identical", "hover"])
+    );
     expect(&|state| state["live"] == 3)?;
     for id in [persistent, transient, critical] {
         close(id)?;
     }
     expect(&|state| state["live"] == 0)?;
+    assert_eq!(state()["history"], json!(["timed", "identical", "hover"]));
     let signal_log = fs::read_to_string(&signals)?;
     assert!(signal_log.contains(&format!("NotificationClosed (uint32 {timed}, uint32 1)")));
     assert!(signal_log.contains(&format!(

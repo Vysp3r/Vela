@@ -4,7 +4,7 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 RUNTIME=$(mktemp -d /tmp/vela-capture-prefs.XXXXXX)
 trap 'rm -rf "$RUNTIME"' EXIT
 mkdir "$RUNTIME/services"
-cp "$ROOT/services/Preferences.qml" "$ROOT/services/CaptureService.qml" "$ROOT/services/PopupMonitor.qml" "$RUNTIME/services/"
+cp "$ROOT/services/Email.js" "$ROOT/services/Preferences.qml" "$ROOT/services/CaptureService.qml" "$ROOT/services/PopupMonitor.qml" "$RUNTIME/services/"
 cp "$ROOT/services/Backend.qml" "$ROOT/services/ProcessSupervisor.qml" "$ROOT/services/qmldir" "$RUNTIME/services/"
 mkdir "$RUNTIME/launcher" "$RUNTIME/osd"
 cp "$ROOT/launcher/StatusButton.qml" "$ROOT/launcher/AppIcon.qml" "$ROOT/launcher/ShellToolTip.qml" "$ROOT/launcher/FadeVisibility.qml" "$RUNTIME/launcher/"

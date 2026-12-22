@@ -27,3 +27,4 @@ with the known Adwaita sources recorded in the manifest.
 
 No fonts, photographs, wallpapers or audio recordings are bundled in this checkout.
 System-selected assets and private wallpapers remain external.
+The mail-unread-symbolic envelope and its light variant are original Vela artwork (GPL-3.0-or-later).

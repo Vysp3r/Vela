@@ -13,6 +13,19 @@ Scope {
     function previewFor(n) { return Privacy.previews(policy, Privacy.appKey(n)); }
     readonly property var knownApps: [...new Set(notices.map(n => Privacy.appKey(n)).concat(Object.keys(policy.apps)))].sort()
     signal shown()
+    readonly property alias history: journal
+    NotificationHistory { id: journal; preferences: root.preferences }
+    property double hoveredId: 0
+    function hover(id, active) {
+        if (!active && hoveredId !== id) return;
+        const previous = hoveredId;
+        if (previous > 0 && previous !== (active ? id : 0) && deadlines[previous]) {
+            // Allow time to recover after the pointer leaves a short-lived card.
+            const resume = Math.max(deadlines[previous], Date.now() + 2000);
+            saved.deadlinesJson = JSON.stringify(Object.assign({}, deadlines, {[previous]:resume}));
+        }
+        hoveredId = active ? id : 0;
+    }
     property var notices: []
     readonly property var desktopApplications: DesktopEntries.applications.values
     readonly property bool dnd: saved.dndUntil !== 0
@@ -75,6 +88,7 @@ Scope {
         if (dnd && notification.urgency !== NotificationUrgency.Critical && !suppressed.includes(notification.id)) suppressed = suppressed.concat([notification.id]);
         shown();
         deadline(notification, !notification.lastGeneration);
+        if (!notification.lastGeneration) journal.record(notification, appNameFor(notification));
         if (!notices.includes(notification)) notices = notices.concat([notification]);
     }
     // Observe IDs only to reset an identical replacement, for which 0.3.1 emits
@@ -92,12 +106,18 @@ Scope {
             if (!(id > 0)) return;
             Qt.callLater(() => {
                 const notice = root.notices.find(n => n.id === id);
-                if (notice) { root.deadline(notice, true); root.shown(); }
+                if (notice) {
+                    root.deadline(notice, true);
+                    journal.record(notice, root.appNameFor(notice));
+                    root.shown();
+                }
             });
         }
     }
-    function remove(notification) {
+    function remove(notification, reason) {
         const key = String(notification.id);
+        journal.close(notification.id, reason === NotificationCloseReason.Expired);
+        if (hoveredId === notification.id) hoveredId = 0;
         notices = notices.filter(item => item !== notification);
         suppressed = suppressed.filter(id => id !== notification.id);
         const next = Object.assign({}, root.deadlines);
@@ -119,11 +139,11 @@ Scope {
             required property var modelData
             function changed() {
                 root.deadline(modelData, true);
-                expiry.restart();
+                journal.record(modelData, root.appNameFor(modelData));
             }
             property Connections changes: Connections {
                 target: item.modelData
-                function onClosed() { expiry.stop(); root.remove(item.modelData) }
+                function onClosed(reason) { expiry.stop(); root.remove(item.modelData, reason) }
                 function onSummaryChanged() { item.changed() }
                 function onBodyChanged() { item.changed() }
                 function onExpireTimeoutChanged() { item.changed() }
@@ -134,7 +154,7 @@ Scope {
             }
             property Timer timer: Timer {
                 id: expiry
-                property double deadline: root.deadlines[String(item.modelData.id)] || 0
+                property double deadline: root.hoveredId === item.modelData.id ? 0 : root.deadlines[String(item.modelData.id)] || 0
                 interval: Math.max(1, deadline - Date.now())
                 running: deadline > 0
                 onDeadlineChanged: { if (deadline > 0) restart(); else stop(); }
