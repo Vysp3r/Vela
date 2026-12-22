@@ -1,16 +1,38 @@
 .pragma library
 
+// Desktop category IDs often differ from the labels used in application menus.
+const categoryAliases = new Map([
+    ["audiovideo", ["multimedia"]],
+    ["development", ["programming"]],
+    ["game", ["games", "gaming"]],
+    ["network", ["internet"]],
+    ["utility", ["utilities", "accessories"]],
+    ["webbrowser", ["browser", "browsers"]]
+]);
+
+function categoryTerms(categories) {
+    const terms = [];
+    for (const category of categories || []) {
+        const id = category.toLowerCase();
+        terms.push(id);
+        const aliases = categoryAliases.get(id);
+        if (aliases) terms.push(...aliases);
+    }
+    return terms;
+}
+
 function normalize(entry, displayName) {
     const name = displayName.toLowerCase();
     const original = entry.name || "";
     const alias = original && original !== displayName ? original.toLowerCase() : "";
     const names = alias && alias !== name ? name + " " + alias : name;
     const generic = (entry.genericName || "").toLowerCase();
-    const keywords = entry.keywords, categories = entry.categories;
+    const keywords = entry.keywords, categories = categoryTerms(entry.categories);
     return {entry, displayName, name, alias, generic, id:(entry.id || "").toLowerCase(),
+        categories,
         nameWords:names.split(/[\s._-]+/),
         haystack:names + " " + generic + " " + (keywords ? keywords.join(" ").toLowerCase() : "")
-            + " " + (categories ? categories.join(" ").toLowerCase() : "")};
+            + " " + categories.join(" ")};
 }
 
 // One insertion, deletion, substitution or adjacent transposition. Short queries
@@ -76,18 +98,29 @@ function score(fields, query, fuzzy, queryWords) {
     return 0;
 }
 
+function isCategoryQuery(query) { return query.startsWith("category:"); }
+
 function ranked(index, query) {
     query = query.trim().toLowerCase();
     if (!query || query.length > 200) return [];
+    let category = "";
+    if (isCategoryQuery(query)) {
+        const filter = /^category:\s*(\S+)\s*/.exec(query);
+        if (!filter) return [];
+        category = filter[1];
+        query = query.slice(filter[0].length);
+    }
     const words = query.split(/\s+/), matches = [];
     for (const fields of index) {
-        const rank = score(fields, query, false, words);
+        if (category && !fields.categories.includes(category)) continue;
+        const rank = query ? score(fields, query, false, words) : 30;
         if (rank) retainMatch(matches, fields, rank);
     }
     // Short words can only match by prefix, which accepts no additional
     // results after the literal pass.
     if (!matches.length && words.some(word => word.length >= 4)) {
         for (const fields of index) {
+            if (category && !fields.categories.includes(category)) continue;
             if (matchNameWords(words, fields.nameWords, true))
                 retainMatch(matches, fields, 10);
         }

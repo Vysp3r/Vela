@@ -1,8 +1,17 @@
-# Settings search
+# Launcher search
 
 Launcher search includes applications, settings and shell actions. Application
 results come from desktop entries. Use the workspace switcher to find workspaces
 with running windows.
+
+Application search indexes the `Categories` list from each visible desktop entry.
+Ordinary queries match category IDs and common menu labels such as `games`,
+`utilities`, `internet`, `browsers`, `programming` and `multimedia` alongside app names
+and keywords. A leading `category:` restricts results to apps with that exact
+category ID or alias, ignoring case. For example, `category:games` lists apps
+tagged `Game` alphabetically. In `category:games chess`, the remaining text uses
+normal app ranking and typo matching within that category.
+
 `services/SearchProviders.js` adds local Settings results, with a 200-character input
 limit and at most six matches. It does not start processes or use a network.
 

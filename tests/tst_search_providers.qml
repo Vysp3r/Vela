@@ -33,6 +33,44 @@ TestCase {
             compare(Search.search([fields],query)[0],entry);
         compare(Search.search([fields],"x".repeat(201)).length,0);
     }
+    function test_applicationCategories() {
+        const apps = [
+            {id:"chess", name:"Chess", categories:["BoardGame", "Game"]},
+            {id:"cards", name:"Cards", categories:["Game"]},
+            {id:"guide", name:"Games Guide", keywords:["games"]},
+            {id:"editor", name:"Editor", categories:["Utility", "Development"]},
+            {id:"browser", name:"Navigator", categories:["Network", "WebBrowser"]},
+            {id:"player", name:"Player", categories:["AudioVideo"]}
+        ];
+        const index = apps.map(app => Search.normalize(app, app.name));
+        function ids(query) { return Search.search(index, query).map(app => app.id).join(); }
+        compare(ids("games"), "guide,cards,chess");
+        compare(ids("utilities editor"), "editor");
+        compare(ids("programming"), "editor");
+        compare(ids("internet"), "browser");
+        compare(ids("browsers"), "browser");
+        compare(ids("multimedia"), "player");
+        compare(ids("CATEGORY: Games "), "cards,chess");
+        compare(ids("category:game"), "cards,chess");
+        compare(ids("category:boardgame"), "chess");
+        compare(ids("category:games che"), "chess");
+        compare(ids("category:games chses"), "chess");
+        compare(ids("category:games guide"), "");
+        compare(ids("category:utilities chess"), "");
+        compare(ids("category:utilities chses"), "");
+        compare(ids("category:unknown"), "");
+        compare(ids("category: "), "");
+        compare(ids("category:games " + " ".repeat(200) + "chess"), "");
+    }
+    function test_boundedCategory() {
+        const apps = Array.from({length:65}, (_,i) => ({
+            id:"item-" + i, name:"Player", categories:["AudioVideo"]
+        }));
+        const index = apps.map(app => Search.normalize(app, app.name));
+        compare(Search.search(index, "category:multimedia").map(app => app.id).join(),
+            apps.slice(0, 40).map(app => app.id).join());
+        compare(Search.search(index, "category:audio").length, 0);
+    }
     function test_removedProviders() {
         for (const query of ["2+3*4", "10 km to mi", "emoji heart", "symbol degree", ":smile:"])
             compare(Providers.search(query).length, 0, query);

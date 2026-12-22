@@ -9,6 +9,7 @@ Column {
         model: [
             {title: "Launcher", rows: [
                 "Type — Search apps, settings and actions",
+                "Type category:games to show only games. Add a name to narrow the results.",
                 "Arrow keys — Move between pinned apps. Use ↑ / ↓ for search results.",
                 "Enter — Open the selected result or pinned app",
                 "Space — Open a focused pinned app",

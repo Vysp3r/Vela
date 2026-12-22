@@ -640,7 +640,14 @@ ShellRoot {
                     if (prefs.favorites.join() !== "c,a,b") throw Error("Reorder failed");
                     prefs.toggle("a"); if (prefs.favorites.join() !== "c,b") throw Error("Unpin failed");
                     prefs.save();
-                    launcher.applications = [{id: "a", name: "Audio editor"}, {id: "b", name: "Audio"}, {id: "c", name: "Some audio"}];
+                    const audioApp = launcher.applications.find(entry => entry.id === "c");
+                    if (!audioApp) throw Error("Staged desktop entry missing");
+                    launcher.applications = [{id: "a", name: "Audio editor"}, {id: "b", name: "Audio"}, audioApp];
+                    state.searchText = "category:audio";
+                    if (launcher.currentItems.map(e => e.id).join() !== "c")
+                        throw Error("Category filter must exclude untagged apps and Settings");
+                    state.searchText = "multimedia";
+                    if (launcher.currentItems[0]?.id !== "c") throw Error("Application category alias missing");
                     const ranked = launcher.search("audio");
                     if (ranked.filter(e => !e.kind).slice(0, 3).map(e => e.id).join() !== "b,a,c") throw Error("App ranking changed");
                     // The earlier desktop/TV screenshot pass changes geometry in

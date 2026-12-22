@@ -151,7 +151,8 @@ PanelWindow {
         const query = raw.trim().toLowerCase();
         if (!query) return [];
         const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query);
-        return AppSearch.merge(apps, SearchProviders.search(raw).concat(Catalog.actions()), query);
+        const actions = AppSearch.isCategoryQuery(query) ? [] : SearchProviders.search(raw).concat(Catalog.actions());
+        return AppSearch.merge(apps, actions, query);
     }
     function launch(index) {
         const entry = currentItems[index];

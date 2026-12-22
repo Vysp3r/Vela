@@ -15,8 +15,8 @@ SettingsTextField {
     height: theme.searchHeight
     objectName: "launcherSearch"
     function focusInput() { forceActiveFocus() }
-    placeholderText: "Search apps and settings…"
-    Accessible.name: "Search apps, settings and shell actions"
+    placeholderText: "Search apps, categories and settings…"
+    Accessible.name: "Search apps, app categories, settings and shell actions"
     Keys.onMenuPressed: root.resultMenuRequested()
     Keys.onPressed: event => {
         if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) { root.pinRequested(); event.accepted = true; }

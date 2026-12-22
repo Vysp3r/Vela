@@ -14,6 +14,7 @@ cat > "$TEST_RUNTIME/data/applications/c.desktop" <<'DESKTOP'
 [Desktop Entry]
 Type=Application
 Name=Some audio
+Categories=AudioVideo;Audio;
 Icon=audio-volume-high
 Exec=/bin/true
 DESKTOP
