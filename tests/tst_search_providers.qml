@@ -59,8 +59,27 @@ TestCase {
         compare(ids("category:utilities chess"), "");
         compare(ids("category:utilities chses"), "");
         compare(ids("category:unknown"), "");
-        compare(ids("category: "), "");
         compare(ids("category:games " + " ".repeat(200) + "chess"), "");
+    }
+    function test_categoryPicker() {
+        const entries = [
+            {id:"chess", name:"Chess", categories:["Game", "BoardGame", "game", ""]},
+            {id:"cards", name:"Cards", categories:["Game"]},
+            {id:"editor", name:"Editor", categories:["Utility"]},
+            {id:"guide", name:"Games Guide"}
+        ];
+        const index = entries.map(app => Search.normalize(app, app.name));
+        const rows = Search.search(index, " CATEGORY:  ");
+        compare(rows.map(row => row.name).join(), "Board Game,Games,Utilities");
+        compare(rows.map(row => row.id).join(), "boardgame,game,utility");
+        verify(rows.every(row => row.kind === "category"));
+        compare(rows[0].genericName, "Category · 1 app");
+        compare(rows[1].genericName, "Category · 2 apps");
+        compare(Search.search(index, "category:" + rows[1].id + " ").map(app => app.id).join(), "cards,chess");
+        compare(Search.search(index.slice(-1), "category:").length, 0);
+        const many = Array.from({length:50}, (_,i) => "X-Fixture-" + i);
+        const large = [Search.normalize({id:"many", categories:many}, "Many")];
+        compare(Search.merge(Search.ranked(large, "category:"), [], "category:").length, 50);
     }
     function test_boundedCategory() {
         const apps = Array.from({length:65}, (_,i) => ({

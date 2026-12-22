@@ -642,7 +642,8 @@ ShellRoot {
                     prefs.save();
                     const audioApp = launcher.applications.find(entry => entry.id === "c");
                     if (!audioApp) throw Error("Staged desktop entry missing");
-                    launcher.applications = [{id: "a", name: "Audio editor"}, {id: "b", name: "Audio"}, audioApp];
+                    launcher.applications = [{id: "a", name: "Audio editor"}, {id: "b", name: "Audio"}, audioApp,
+                        {id: "hidden", name: "Hidden", noDisplay: true, categories: ["Game"]}];
                     state.searchText = "category:audio";
                     if (launcher.currentItems.map(e => e.id).join() !== "c")
                         throw Error("Category filter must exclude untagged apps and Settings");
@@ -656,6 +657,24 @@ ShellRoot {
                     const shortcutSearch = root.findItem(launcher.contentItem, "launcherSearch");
                     shortcutSearch.forceActiveFocus();
                     keys.tryCompare(shortcutSearch, "activeFocus", true, 1000);
+                    state.searchText = "category:";
+                    if (launcher.currentItems.map(e => e.id).join() !== "audio,audiovideo")
+                        throw Error("Picker did not list the desktop entry categories");
+                    keys.keyClick(Qt.Key_Down);
+                    keys.keyClick(Qt.Key_Return);
+                    if (shortcutSearch.text !== "category:audiovideo " || !shortcutSearch.activeFocus ||
+                            state.selectedIndex !== 0 || launcher.currentItems[0]?.id !== "c")
+                        throw Error("Keyboard category selection did not filter apps");
+                    keys.keyClick(Qt.Key_S);
+                    if (state.searchText !== "category:audiovideo s") throw Error("Cannot refine the chosen category");
+                    state.searchText = "category:";
+                    const picker = root.findItem(launcher.contentItem, "launcherSearchResults");
+                    picker.forceLayout();
+                    const categoryRow = picker.itemAtIndex(0);
+                    keys.mouseClick(categoryRow, categoryRow.width / 2, categoryRow.height / 2);
+                    if (shortcutSearch.text !== "category:audio " || !shortcutSearch.activeFocus ||
+                            launcher.currentItems[0]?.id !== "c" || !state.launcherOpen)
+                        throw Error("Clicking a category did not filter apps");
                     state.searchText = "Some audio";
                     if (state.selectedIndex !== 0 || !launcher.currentItems[0] || launcher.currentItems[0].id !== "c")
                         throw Error("Shortcut case selected the wrong result");

@@ -157,6 +157,12 @@ PanelWindow {
     function launch(index) {
         const entry = currentItems[index];
         if (!entry || entry.unavailable) return;
+        if (entry.kind === "category") {
+            appState.searchText = "category:" + entry.id + " ";
+            searchField.focusInput();
+            searchField.cursorPosition = appState.searchText.length;
+            return;
+        }
         if (entry.kind === "action") {
             if (entry.destination) { captureOrigin(card.Window.window ? card.Window.window.activeFocusItem : null); openSettings(entry.destination, entry.anchor || ""); return; }
             if(entry.section !== undefined) { captureOrigin(card.Window.window ? card.Window.window.activeFocusItem : null); openSettings(SettingsDestinations.resolve(entry.section).id, ""); return; }

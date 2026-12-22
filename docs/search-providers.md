@@ -12,6 +12,12 @@ category ID or alias, ignoring case. For example, `category:games` lists apps
 tagged `Game` alphabetically. In `category:games chess`, the remaining text uses
 normal app ranking and typo matching within that category.
 
+With just `category:`, the launcher lists all categories provided by visible
+apps, sorted by label and showing the number of apps in each. Aliases do not
+create extra rows. The 40-app limit does not apply to this list. Clicking a
+category or pressing Enter fills in its desktop category ID and a space, keeping
+the search field focused so the user can narrow the results immediately.
+
 `services/SearchProviders.js` adds local Settings results, with a 200-character input
 limit and at most six matches. It does not start processes or use a network.
 

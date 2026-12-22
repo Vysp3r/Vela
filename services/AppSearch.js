@@ -13,7 +13,7 @@ const categoryAliases = new Map([
 function categoryTerms(categories) {
     const terms = [];
     for (const category of categories || []) {
-        const id = category.toLowerCase();
+        const id = category.trim().toLowerCase();
         terms.push(id);
         const aliases = categoryAliases.get(id);
         if (aliases) terms.push(...aliases);
@@ -100,13 +100,44 @@ function score(fields, query, fuzzy, queryWords) {
 
 function isCategoryQuery(query) { return query.startsWith("category:"); }
 
+function categoryLabel(id, tag) {
+    if (id === "game") return "Games";
+    if (id === "utility") return "Utilities";
+    if (id === "audiovideo") return "Audio & Video";
+    return tag.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+// List actual desktop tags once, without adding rows for their search aliases.
+// Unlike the application results, the picker must include every category.
+function categoryMatches(index) {
+    const categories = new Map();
+    for (const {entry} of index) {
+        for (const tag of entry.categories || []) {
+            const id = tag.trim().toLowerCase();
+            if (!id || /\s/.test(id) || id.length + "category:".length > 200) continue;
+            if (!categories.has(id))
+                categories.set(id, {name:categoryLabel(id, tag.trim()), apps:new Set()});
+            categories.get(id).apps.add(entry.id);
+        }
+    }
+    const matches = [];
+    for (const [id, category] of categories) {
+        const count = category.apps.size;
+        const entry = {kind:"category", id, name:category.name,
+            genericName:"Category · " + count + (count === 1 ? " app" : " apps"),
+            iconSource:"../icons/applications-utilities-symbolic.svg"};
+        matches.push({entry, label:entry.name, rank:30});
+    }
+    return matches.sort(order);
+}
+
 function ranked(index, query) {
     query = query.trim().toLowerCase();
     if (!query || query.length > 200) return [];
     let category = "";
     if (isCategoryQuery(query)) {
         const filter = /^category:\s*(\S+)\s*/.exec(query);
-        if (!filter) return [];
+        if (!filter) return categoryMatches(index);
         category = filter[1];
         query = query.slice(filter[0].length);
     }
