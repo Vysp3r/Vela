@@ -66,8 +66,8 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           packages=(*.pkg.tar.zst)
-          if (( ${#packages[@]} != 5 )); then
-            echo 'Expected five validated split packages.' >&2
+          if (( ${#packages[@]} != 6 )); then
+            echo 'Expected six validated split packages.' >&2
             exit 1
           fi
           sha256sum -- "${packages[@]}" | diff -u <(LC_ALL=C sort SHA256SUMS) <(LC_ALL=C sort)

@@ -1,6 +1,6 @@
 # Local release recipe for the Vela split packages.
 pkgbase=vela
-pkgname=('vela' 'vela-sddm-config' 'vela-hyprlock-config' 'vela-hypridle-config' 'vela-desktop')
+pkgname=('vela' 'vela-sddm-config' 'vela-hyprlock-config' 'vela-hypridle-config' 'vela-email-notifier' 'vela-desktop')
 pkgver=0.1.21
 pkgrel=1
 pkgdesc='Minimal keyboard-first desktop shell for Hyprland'
@@ -23,10 +23,10 @@ depends=(
   'grim' 'slurp' 'hyprpicker' 'wl-clipboard'
 )
 
-makedepends=('cargo' 'pkgconf')
+makedepends=('cargo' 'pkgconf' 'openssl')
 checkdepends=('lua' 'desktop-file-utils' 'cage' 'qt6-tools' 'xorg-server-xvfb' 'hyprsunset')
 source=("$pkgbase-$pkgver.tar.gz")
-sha256sums=('c077071535103160d426353697af8f8b9cdcca50da05fd71b8caddbd9164694b')
+sha256sums=('9de596ef720c7945157f1326775b75e48b0f0d9d82a3aeeafa603d2fb10edb05')
 
 prepare() {
   cd "$srcdir/vela-$pkgver"
@@ -55,6 +55,7 @@ package_vela() {
     'vela-sddm-config: optional SDDM theme and reviewed login setup'
     'vela-hyprlock-config: optional Vela lock-screen appearance'
     'vela-hypridle-config: optional idle and lock-before-sleep setup'
+    'vela-email-notifier: IMAP unread counts and email notifications'
     'hyprsunset: Night Light controls'
     'gnome-keyring: optional Secret Service and login keyring'
     'librewolf: suggested web browser'
@@ -105,11 +106,18 @@ package_vela-hypridle-config() {
   "$srcdir/vela-cargo-target/release/vela-tools" package-install "$pkgdir" --component vela-hypridle-config
 }
 
+package_vela-email-notifier() {
+  pkgdesc="Optional IMAP email notifications for Vela"
+  depends=("vela=$pkgver-$pkgrel" 'glibc' 'libgcc' 'libgcc_s.so' 'openssl' 'libssl.so' 'libcrypto.so' 'ca-certificates' 'org.freedesktop.secrets')
+  cd "$srcdir/vela-$pkgver"
+  "$srcdir/vela-cargo-target/release/vela-tools" package-install "$pkgdir" --component vela-email-notifier --backend-dir "$srcdir/vela-cargo-target/release"
+}
+
 package_vela-desktop() {
   pkgdesc='Recommended Vela desktop integrations (activation remains explicit)'
   arch=('any')
   depends=("vela=$pkgver-$pkgrel" "vela-sddm-config=$pkgver-$pkgrel"
-           "vela-hyprlock-config=$pkgver-$pkgrel" "vela-hypridle-config=$pkgver-$pkgrel" 'hyprsunset')
+           "vela-hyprlock-config=$pkgver-$pkgrel" "vela-hypridle-config=$pkgver-$pkgrel" "vela-email-notifier=$pkgver-$pkgrel" 'hyprsunset')
   cd "$srcdir/vela-$pkgver"
   "$srcdir/vela-cargo-target/release/vela-tools" package-install "$pkgdir" --component vela-desktop
 }

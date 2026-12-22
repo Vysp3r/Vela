@@ -92,6 +92,7 @@ esac
 BACKEND
 chmod 755 "$dest/vela-backend"
 cp "$dest/vela-backend" "$dest/vela-tray-bridge"
+cp "$dest/vela-backend" "$dest/vela-email-notifier"
 "#,
         0o755,
     )?;
@@ -124,7 +125,7 @@ cp "$dest/vela-backend" "$dest/vela-tray-bridge"
     symlink("/nonexistent/original-vela.service", &unit)?;
     call(&checkout, "install", &[], true)?;
     assert_eq!(destination.canonicalize()?, checkout);
-    for name in ["vela-backend", "vela-tray-bridge"] {
+    for name in ["vela-backend", "vela-tray-bridge", "vela-email-notifier"] {
         let anchor = destination.join(".local/bin").join(name);
         assert!(anchor.is_symlink());
         assert!(
@@ -468,6 +469,11 @@ fn fake_binaries(root: &Path, binary: &Path) -> Result<PathBuf> {
     fs::create_dir_all(&bins)?;
     symlink(binary, bins.join("vela-backend"))?;
     write(&bins.join("vela-tray-bridge"), "#!/bin/sh\nexit 1\n", 0o755)?;
+    write(
+        &bins.join("vela-email-notifier"),
+        "#!/bin/sh\nexit 1\n",
+        0o755,
+    )?;
     Ok(bins)
 }
 
@@ -498,7 +504,7 @@ pub fn package_payload(root: &Path, binary: &Path) -> Result<()> {
     for name in ["Hyprland", "hyprctl", "hyprland", "hyprlock", "hypridle"] {
         symlink("/usr/bin/true", tools.join(name))?;
     }
-    for bits in 0..8 {
+    for bits in 0..16 {
         let staged = base.join(format!("combination-{bits}"));
         fs::create_dir(&staged)?;
         status(
@@ -507,7 +513,7 @@ pub fn package_payload(root: &Path, binary: &Path) -> Result<()> {
                 .arg(base.join("vela/."))
                 .arg(&staged),
         )?;
-        let selected: Vec<_> = package::COMPONENTS[1..4]
+        let selected: Vec<_> = package::COMPONENTS[1..5]
             .iter()
             .enumerate()
             .filter_map(|(index, name)| (bits & (1 << index) != 0).then_some(*name))
@@ -521,6 +527,14 @@ pub fn package_payload(root: &Path, binary: &Path) -> Result<()> {
             )?;
         }
         let share = staged.join("usr/share/quickshell/vela");
+        assert_eq!(
+            share.join("services/email.enabled").is_file(),
+            bits & 8 != 0
+        );
+        assert_eq!(
+            share.join(".local/bin/vela-email-notifier").is_file(),
+            bits & 8 != 0
+        );
         let setup = |request| setup_action(binary, &share, &staged, &tools, request);
         let defaults = |system| -> Result<String> {
             let mut command = timeout("15s", binary);
@@ -633,7 +647,9 @@ pub fn package_payload(root: &Path, binary: &Path) -> Result<()> {
             );
         }
     }
-    println!("PASS: five disjoint payloads, all eight template combinations and recipe metadata");
+    println!(
+        "PASS: six disjoint payloads, all sixteen optional package combinations and recipe metadata"
+    );
     Ok(())
 }
 
@@ -847,13 +863,14 @@ fn checks_actual_sonames_against_core_metadata() {
 pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
     assert_eq!(
         archives.len(),
-        5,
-        "Pass all five actual Vela split-package archives"
+        package::COMPONENTS.len(),
+        "Pass all six actual Vela split-package archives"
     );
     let mut packages = BTreeMap::new();
     let mut versions = BTreeSet::new();
     let mut external = BTreeSet::new();
     let mut core_dependencies = BTreeSet::new();
+    let mut mail_dependencies = BTreeSet::new();
     for archive in archives {
         let archive = archive.canonicalize()?;
         let metadata = capture(
@@ -868,6 +885,9 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
         assert!(packages.insert(name.to_owned(), archive).is_none());
         versions.insert(fields["pkgver"][0].to_owned());
         for dep in fields.get("depend").into_iter().flatten() {
+            if name == "vela-email-notifier" {
+                mail_dependencies.insert((*dep).to_owned());
+            }
             if name == "vela" {
                 core_dependencies.insert((*dep).to_owned());
             }
@@ -948,7 +968,7 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
             .arg(&staged),
     )?;
     let runtime = Path::new("usr/share/quickshell/vela");
-    for name in &package::COMPONENTS[1..4] {
+    for name in &package::COMPONENTS[1..5] {
         let component = base.join(name);
         fs::create_dir(&component)?;
         status(
@@ -1025,7 +1045,7 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
         .map(|name| packages[*name].as_path())
         .collect();
     pacman("-U", &parts, true)?;
-    for name in ["vela-backend", "vela-tray-bridge"] {
+    for name in ["vela-backend", "vela-tray-bridge", "vela-email-notifier"] {
         let binary = root.join("usr/lib/vela").join(name);
         let dynamic = capture(
             Command::new("readelf")
@@ -1033,7 +1053,15 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
                 .arg("-Wd")
                 .arg(&binary),
         )?;
-        check_dependencies(&dynamic, &core_dependencies).map_err(|e| format!("{name}: {e}"))?;
+        check_dependencies(
+            &dynamic,
+            if name == "vela-email-notifier" {
+                &mail_dependencies
+            } else {
+                &core_dependencies
+            },
+        )
+        .map_err(|e| format!("{name}: {e}"))?;
         // ldd can report missing symbols without a nonzero exit code.
         let result = output(
             Command::new("ldd")
@@ -1179,7 +1207,7 @@ pub fn package_lifecycle(archives: &[PathBuf]) -> Result<()> {
     pacman("-R", &parts, true)?;
     assert_eq!(fs::read_to_string(config.join("personal"))?, "preserve");
     println!(
-        "PASS: monolithic migration and upgrade/removal of all five split packages preserved private files"
+        "PASS: monolithic migration and upgrade/removal of all six split packages preserved private files"
     );
     Ok(())
 }

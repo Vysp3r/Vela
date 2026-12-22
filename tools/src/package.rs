@@ -9,11 +9,12 @@ use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
-pub const COMPONENTS: [&str; 5] = [
+pub const COMPONENTS: [&str; 6] = [
     "vela",
     "vela-sddm-config",
     "vela-hyprlock-config",
     "vela-hypridle-config",
+    "vela-email-notifier",
     "vela-desktop",
 ];
 const RUNTIME_FILES: [&str; 6] = [
@@ -39,6 +40,7 @@ pub fn component_for(path: &str) -> &str {
         match path {
             "integrations/shared-theme/templates/hyprlock.conf" => "vela-hyprlock-config",
             "integrations/desktop/hypridle.conf" => "vela-hypridle-config",
+            "services/email.enabled" => "vela-email-notifier",
             _ => "vela",
         }
     }
@@ -220,7 +222,11 @@ pub fn install(
     let backend_dir = backend_dir
         .map(Path::to_owned)
         .unwrap_or_else(|| root.join("backend/target/release"));
-    let backends = ["vela-backend", "vela-tray-bridge"];
+    let backends: &[&str] = match component {
+        "vela" => &["vela-backend", "vela-tray-bridge"],
+        "vela-email-notifier" => &["vela-email-notifier"],
+        _ => &[],
+    };
     let shell = if component == "vela" {
         let shell = fs::read_to_string(root.join("shell.qml"))?;
         let marker = "    settings.watchFiles: true\n";
@@ -260,8 +266,9 @@ pub fn install(
             &destination.join("usr/share/libalpm/hooks/95-vela-sddm-theme.hook"),
         )?;
     }
-    let Some(shell) = shell else { return Ok(()) };
-    write(&share.join("shell.qml"), &shell, 0o644)?;
+    if backends.is_empty() {
+        return Ok(());
+    }
     let anchors = share.join(".local/bin");
     fs::create_dir_all(&anchors)?;
     for name in backends {
@@ -272,6 +279,8 @@ pub fn install(
         remove(&anchor)?;
         symlink(Path::new("../../../../../lib/vela").join(name), anchor)?;
     }
+    let Some(shell) = shell else { return Ok(()) };
+    write(&share.join("shell.qml"), &shell, 0o644)?;
     let unit = fs::read_to_string(root.join("systemd/vela.service"))?.replace(
         "/usr/bin/qs --no-duplicate -c vela",
         "/usr/bin/vela --no-duplicate",
@@ -349,9 +358,9 @@ fn validate_metadata(metadata: &str, version: &str) -> Result<()> {
             .ok_or("Malformed package section")?;
         let required: &[&str] = match name {
             "vela" => &[],
-            "vela-sddm-config" | "vela-hyprlock-config" => &["vela"],
+            "vela-email-notifier" | "vela-sddm-config" | "vela-hyprlock-config" => &["vela"],
             "vela-hypridle-config" => &["vela", "vela-hyprlock-config"],
-            "vela-desktop" => &COMPONENTS[..4],
+            "vela-desktop" => &COMPONENTS[..5],
             _ => return Err(format!("Unexpected split package: {name}").into()),
         };
         let expected: BTreeSet<_> = required
