@@ -45,6 +45,7 @@ Lint changed QML files and inspect warnings against installed `.qmltypes`:
 ```sh
 /usr/lib/qt6/bin/qmllint -I /usr/lib/qt6/qml services/WallpaperService.qml
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input tests/tst_settings_destinations.qml
+bash tests/app-menu.sh
 ```
 
 Choose the relevant `tests/tst_*.qml` cases for focused controls. The installed

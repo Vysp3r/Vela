@@ -163,7 +163,10 @@ PanelWindow {
             else if (entry.action === "lock" && systemActions.run("lock")) appState.launcherOpen = false;
             return;
         }
-        const request = AppLaunch.request([entry.id + ".desktop"], Hyprland.usingLua);
+        launchCommand([entry.id + ".desktop"]);
+    }
+    function launchCommand(argv) {
+        const request = AppLaunch.request(argv, Hyprland.usingLua);
         if (!request) return;
         Hyprland.dispatch(request);
         appState.launcherOpen = false;
@@ -373,6 +376,7 @@ PanelWindow {
                         preferences: window.preferences
                         theme: window.theme; appState: window.appState; entries: window.favorites
                         onActivated: index => window.launch(index)
+                        onModifyRequested: argv => window.launchCommand(argv)
                         onFocusSearchRequested: searchField.focusInput()
                         onFocusControlsRequested: status.focusFirstControl()
                     }
@@ -385,6 +389,7 @@ PanelWindow {
                         preferences: window.preferences
                         theme: window.theme; appState: window.appState; entries: window.results
                         onActivated: index => window.launch(index)
+                        onModifyRequested: argv => window.launchCommand(argv)
                     }
                 }
                 LauncherParts.DetailView {

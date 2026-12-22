@@ -15,6 +15,7 @@ Flickable {
     contentHeight: rows ? rows * cellHeight - theme.normal : 0
     ScrollBar.vertical: ShellScrollBar { theme: root.theme }
     signal activated(int index)
+    signal modifyRequested(var argv)
     signal focusSearchRequested()
     signal focusControlsRequested()
     function focusSelected() {
@@ -77,6 +78,7 @@ Flickable {
                 root.navigate(index, horizontal, vertical);
             }
             onActivated: root.activated(index)
+            onModifyRequested: argv => root.modifyRequested(argv)
         }
     }
 }
