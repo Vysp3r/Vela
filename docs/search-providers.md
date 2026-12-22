@@ -14,7 +14,11 @@ normal app ranking and typo matching within that category.
 
 With just `category:`, the launcher lists all categories provided by visible
 apps, sorted by label and showing the number of apps in each. Aliases do not
-create extra rows. The 40-app limit does not apply to this list. Clicking a
+create extra rows. The 40-app limit does not apply to this list. As the user
+types, the picker filters category labels, IDs and aliases without regard to
+case. Prefixes rank above matches within a name. For example, `category:gr`
+suggests Graphics and `category:inter` suggests Network. An exact ID or alias
+still switches directly to the matching apps. Clicking a
 category or pressing Enter fills in its desktop category ID and a space, keeping
 the search field focused so the user can narrow the results immediately.
 

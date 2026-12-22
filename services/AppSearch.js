@@ -107,9 +107,7 @@ function categoryLabel(id, tag) {
     return tag.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
-// List actual desktop tags once, without adding rows for their search aliases.
-// Unlike the application results, the picker must include every category.
-function categoryMatches(index) {
+function categoryCatalog(index) {
     const categories = new Map();
     for (const {entry} of index) {
         for (const tag of entry.categories || []) {
@@ -120,26 +118,40 @@ function categoryMatches(index) {
             categories.get(id).apps.add(entry.id);
         }
     }
-    const matches = [];
+    const rows = [], exact = new Set();
     for (const [id, category] of categories) {
         const count = category.apps.size;
         const entry = {kind:"category", id, name:category.name,
             genericName:"Category · " + count + (count === 1 ? " app" : " apps"),
             iconSource:"../icons/applications-utilities-symbolic.svg"};
-        matches.push({entry, label:entry.name, rank:30});
+        const terms = categoryTerms([id]);
+        for (const term of terms) exact.add(term);
+        terms.push(entry.name.toLowerCase());
+        rows.push({entry, terms});
+    }
+    return {rows, exact};
+}
+
+function categoryMatches(rows, text) {
+    const matches = [];
+    for (const {entry, terms} of rows) {
+        const prefix = terms.some(term => term.startsWith(text));
+        if (prefix || terms.some(term => term.includes(text)))
+            matches.push({entry, label:entry.name, rank:prefix ? 40 : 30});
     }
     return matches.sort(order);
 }
 
-function ranked(index, query) {
+function ranked(index, query, categories) {
     query = query.trim().toLowerCase();
     if (!query || query.length > 200) return [];
     let category = "";
     if (isCategoryQuery(query)) {
-        const filter = /^category:\s*(\S+)\s*/.exec(query);
-        if (!filter) return categoryMatches(index);
-        category = filter[1];
-        query = query.slice(filter[0].length);
+        const catalog = categories || categoryCatalog(index);
+        const text = query.slice("category:".length).trim();
+        category = text.split(/\s+/, 1)[0];
+        if (!catalog.exact.has(category)) return categoryMatches(catalog.rows, text);
+        query = text.slice(category.length).trim();
     }
     const words = query.split(/\s+/), matches = [];
     for (const fields of index) {

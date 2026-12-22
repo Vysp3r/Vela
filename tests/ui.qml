@@ -660,6 +660,12 @@ ShellRoot {
                     state.searchText = "category:";
                     if (launcher.currentItems.map(e => e.id).join() !== "audio,audiovideo")
                         throw Error("Picker did not list the desktop entry categories");
+                    keys.keyClick(Qt.Key_M);
+                    if (launcher.currentItems.length !== 1 || launcher.currentItems[0].id !== "audiovideo" ||
+                            launcher.currentItems[0].kind !== "category")
+                        throw Error("Typing a category alias did not narrow the picker");
+                    keys.keyClick(Qt.Key_Backspace);
+                    if (launcher.currentItems.length !== 2) throw Error("Backspace did not restore the category list");
                     keys.keyClick(Qt.Key_Down);
                     keys.keyClick(Qt.Key_Return);
                     if (shortcutSearch.text !== "category:audiovideo " || !shortcutSearch.activeFocus ||
@@ -667,7 +673,7 @@ ShellRoot {
                         throw Error("Keyboard category selection did not filter apps");
                     keys.keyClick(Qt.Key_S);
                     if (state.searchText !== "category:audiovideo s") throw Error("Cannot refine the chosen category");
-                    state.searchText = "category:";
+                    state.searchText = "category:au";
                     const picker = root.findItem(launcher.contentItem, "launcherSearchResults");
                     picker.forceLayout();
                     const categoryRow = picker.itemAtIndex(0);

@@ -143,6 +143,9 @@ PanelWindow {
     // Subscribe to the query only after the index exists. An empty catalogue is still active.
     readonly property var activeSearchIndex: searchIndexActive ? buildSearchIndex() : null
     readonly property var searchIndex: activeSearchIndex || []
+    // Reuse category counts across edits, releasing them with the picker.
+    readonly property bool categorySearchActive: searchIndexActive && AppSearch.isCategoryQuery(appState.searchText.trim().toLowerCase())
+    readonly property var activeCategories: categorySearchActive && activeSearchIndex ? AppSearch.categoryCatalog(activeSearchIndex) : null
     function buildSearchIndex() {
         return applications.filter(entry => entry && !entry.noDisplay)
             .map(entry => AppSearch.normalize(entry, window.preferences.appName(entry)));
@@ -150,7 +153,7 @@ PanelWindow {
     function search(raw) {
         const query = raw.trim().toLowerCase();
         if (!query) return [];
-        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query);
+        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query, activeCategories);
         const actions = AppSearch.isCategoryQuery(query) ? [] : SearchProviders.search(raw).concat(Catalog.actions());
         return AppSearch.merge(apps, actions, query);
     }
