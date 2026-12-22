@@ -1,6 +1,13 @@
+    NotificationHistory { id: journal; preferences: prefs }
     QtObject {
         id: center
+        property var history: journal
         property bool dnd: false
+        property double dndUntil: 0
+        function setDnd(minutes) { dnd = minutes !== 0; }
+        function clearHistory() { journal.clear(); }
+        function dismissEntry(entry) { journal.remove(entry); }
+        function liveNotice(id) { return null; }
         property string title: ""
         property string body: ""
         function clearEmail() { title = ""; body = ""; }
@@ -12,7 +19,11 @@
         onTriggered: {
             try {
                 if (!prefs.ready || !mail.installed) throw Error("Missing preferences or package");
+                if (!journal.loaded || !journal.unseen || journal.entries.length !== 1 || journal.entries[0].summary
+                    || journal.entries[0].live) throw Error("Restore privacy or retention");
+                journal.clear();
                 prefs.emailService = mail;
+                launcher.notificationCenter = center;
                 function account(id,name) {
                     return {id:id,name:name,address:id+"@example.invalid",username:id,host:"imap.example.invalid",
                         port:993,startTls:false,folders:["INBOX"],webmail:"https://example.invalid/",password:"never-save"};
@@ -30,38 +41,58 @@
                 update("studio",[["Alex Rivera","Design review moved to Thursday"]],0);
                 keys.wait(250);
                 if (mail.count !== 3 || center.title || JSON.stringify(prefs.privateSettings()).includes("never-save")) throw Error("Startup or privacy");
-                const button=root.findItem(launcher.contentItem,"statusEmailButton");
+                const button=root.findItem(launcher.contentItem,"statusNotificationsButton");
                 if (!button || !button.visible || !button.detail.includes("Personal")) throw Error("Missing panel");
-                const dot = root.findItem(button,"emailUnreadDot");
-                const label = root.findItem(button,"statusButtonLabel");
-                if (!dot?.visible || label.visible) throw Error("Expected one dot for multiple unread messages");
-                update("personal",[],0);
-                if (!dot.visible || mail.count !== 1) throw Error("Missing single unread dot");
-                update("studio",[],0);
-                if (dot.visible || !button.visible) throw Error("Expected plain envelope");
-                update("personal",items,0);
-                update("studio",[["Alex Rivera","Design review moved to Thursday"]],0);
-                prefs.setEmail({count:true});
-                if (dot.visible || !label.visible || label.text !== "3") throw Error("Numeric badge preference");
-                prefs.setEmail({count:false});
-                keys.wait(120);
+                const dot = root.findItem(button,"notificationDot");
+                if (!dot || dot.visible) throw Error("Unread mail is independent of history");
+                function deliver(id,app,summary,body) {
+                    journal.record({id:id,appName:app,summary:summary,body:body},app,app === "Email");
+                    journal.close(id,true);
+                }
+                deliver(1,"Calendar","Design review","Tomorrow at 10:30 AM");
+                deliver(-1,"Email","Maya Chen","Saturday at the botanical garden");
+                deliver(2,"Calendar","Team lunch","In 15 minutes · Terrace");
+                keys.wait(300);
+                if (!dot.visible || !journal.loaded || journal.serialize().includes("Maya") || journal.serialize().includes("lunch")) throw Error("Dot or private storage");
                 function shot(item,name) {
                     item.grabToImage(result => result.saveToFile(Quickshell.shellPath(name+".png")));
                     keys.wait(280);
                 }
                 shot(launcher.card,"panel");
                 keys.mouseClick(button,10,10,Qt.RightButton); keys.wait(150);
-                const menu=keys.findChild(button,"emailMenu");
-                if (!menu?.visible) throw Error("Missing email menu");
+                const menu=keys.findChild(button,"notificationMenu");
+                if (!menu?.visible) throw Error("Missing notification menu");
                 menu.close(); keys.wait(160);
                 button.trigger(); keys.wait(270);
-                const popup=keys.findChild(button,"emailPopup");
+                const popup=keys.findChild(button,"notificationPopup");
                 if (!popup || !popup.visible) throw Error("Missing popup");
-                shot(popup.contentItem,"popup");
+                const history = root.findItem(popup.contentItem,"notificationHistory");
+                if (dot.visible || history.count !== 3 || history.model[1].entry.app !== "Calendar") throw Error("History grouping");
+                shot(popup.contentItem.parent,"history");
+                root.findItem(history.itemAtIndex(0),"dismissHistoryEntry").trigger(); keys.wait(180);
+                if (journal.entries.length !== 2) throw Error("Dismiss");
+                prefs.setPrivacy("savePreviews",true); keys.wait(280);
+                if (!journal.serialize().includes("Design review") || journal.serialize().includes("Maya")) throw Error("Preview policy");
+                prefs.setPrivacy("previews",false); keys.wait(250);
+                if (journal.entries.some(e => e.summary || e.body)) throw Error("Hidden previews");
+                prefs.setPrivacy("previews",true);
+                root.findItem(popup.contentItem,"clearNotifications").trigger(); keys.wait(180);
+                if (mail.count !== 3 || journal.entries.length) throw Error("Clear history affected mail");
+                root.findItem(popup.contentItem,"emailTab").trigger(); keys.wait(220);
+                deliver(3,"Calendar","New event","Team meeting");
+                if (!dot.visible) throw Error("New alert while reading email");
+                shot(popup.contentItem.parent,"popup");
                 theme.uiScale=1.25; keys.wait(120);
                 if (popup.height > launcher.height || popup.width > launcher.width) throw Error("Popup outside screen");
                 theme.uiScale=1;
-                button.settings(); keys.wait(440);
+                button.settings(false); keys.wait(440);
+                const remember = root.findItem(launcher.contentItem,"rememberNotifications");
+                if (!remember?.checked || !root.findItem(launcher.contentItem,"historyRetention").visible) throw Error("Missing retention");
+                shot(launcher.card,"notification-settings");
+                keys.mouseClick(remember,12,12,Qt.LeftButton); keys.wait(320);
+                if (prefs.privacy.rememberNotifications || !journal.entries.length || journal.serialize() !== "[]"
+                    || mail.count !== 3 || !mail.monitoring) throw Error("Session-only history affected mail");
+                state.openSettings("notifications.email",""); keys.wait(440);
                 if (!root.findItem(launcher.contentItem,"emailEnabled")) throw Error("Missing email settings");
                 shot(launcher.card,"preferences");
                 root.findItem(launcher.contentItem,"addEmailAccount").trigger(); keys.wait(300);
@@ -78,7 +109,7 @@
                 center.dnd=false; update("personal",items,1);update("studio",items,1);keys.wait(1000);
                 if (!center.title.includes("2")) throw Error("Grouping");
                 prefs.setEmail({enabled:false}); keys.wait(300);
-                if (mail.monitoring || mail.count || mail.panelVisible) throw Error("Disable");
+                if (mail.monitoring || mail.count || button.hasEmail) throw Error("Disable");
                 const third = account("extra","Other");
                 mail.submit("save",third,"fixture-only"); keys.wait(500);
                 if (mail.busy || prefs.email.accounts.length !== 3) throw Error("Save from disabled state");

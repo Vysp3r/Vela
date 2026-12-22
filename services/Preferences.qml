@@ -84,6 +84,7 @@ Scope {
     function save() { if (ready) saveTimer.restart(); }
     Timer { id: saveTimer; interval: 120; onTriggered: root.writePreferences() }
     property string storagePath: ""
+    property string historyPath: ""
     Process {
         id: storage
         command: [Quickshell.shellPath(".local/bin/vela-backend"), "preferences", Quickshell.shellPath(".")]
@@ -100,6 +101,7 @@ Scope {
         stdout: StdioCollector { onStreamFinished: {
             try {
                 const result = JSON.parse(text);
+                root.historyPath = result.historyPath || "";
                 if (result.path) root.storagePath = result.path;
                 else root.error = result.error || "Preferences unavailable";
             } catch (e) { if (!root.error) root.error = Backend.startupError(""); }

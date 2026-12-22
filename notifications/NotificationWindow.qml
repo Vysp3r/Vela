@@ -4,6 +4,7 @@ import "../services"
 import "../launcher"
 import QtQuick
 import Quickshell
+import Quickshell.Services.Notifications
 
 PanelWindow {
     id: root
@@ -12,18 +13,41 @@ PanelWindow {
     required property var theme
     property var preferences: null
     readonly property var knownApps: store.knownApps
+    readonly property var history: store.history
+    function liveNotice(id) {
+        return id === -1 ? emailNotice : store.notices.find(n => n.id === id);
+    }
+    function dismissEntry(entry) {
+        const notice = liveNotice(entry.live);
+        if (notice) notice.dismiss();
+        else history.remove(entry);
+    }
+    function clearHistory() {
+        const previous = history.entries;
+        history.clear();
+        for (const entry of previous) {
+            const notice = liveNotice(entry.live);
+            if (notice) notice.dismiss();
+        }
+    }
     readonly property var notices: emailNotice ? [emailNotice].concat(store.visibleNotices) : store.visibleNotices
     property var emailNotice: null
-    function clearEmail() { emailNotice = null; emailExpiry.stop(); }
+    function clearEmail(expired = false) {
+        if (emailNotice) history.close(-1, expired);
+        emailNotice = null;
+        emailExpiry.stop();
+    }
     function showEmail(summary, body, actions) {
         if (dnd) return;
         popupMonitor.select();
+        clearEmail(true);
         emailNotice = {id:-1, appName:Email.tr("Email"), appIcon:"mail-unread-symbolic", summary:summary, body:body,
             actions:actions.map(a => ({identifier:a.identifier, text:a.text, invoke:() => { clearEmail(); a.invoke(); }})),
             dismiss:() => clearEmail()};
-        emailExpiry.restart();
+        history.record(emailNotice, emailNotice.appName, true);
+        if (store.hoveredId !== -1) emailExpiry.restart();
     }
-    Timer { id: emailExpiry; interval: 6000; onTriggered: root.clearEmail() }
+    Timer { id: emailExpiry; interval: 6000; onTriggered: root.clearEmail(true) }
     readonly property bool dnd: store.dnd
     readonly property double dndUntil: store.dndUntil
     function setDnd(minutes) { store.setDnd(minutes); }
@@ -92,6 +116,7 @@ PanelWindow {
             // may be released before its last rendered frame. Removed actions cannot run.
             readonly property var snapshot: sourceNotice ? ({
                 id: noticeId, summary: sourceNotice.summary, body: sourceNotice.body,
+                critical: sourceNotice.urgency === NotificationUrgency.Critical,
                 actions: sourceNotice.actions.map(action => ({text: action.text, identifier: action.identifier,
                     invoke: () => { if (card.sourceNotice) action.invoke(); }})),
                 dismiss: () => { if (card.sourceNotice) card.sourceNotice.dismiss(); },
@@ -103,8 +128,17 @@ PanelWindow {
             width: stack.width
             theme: root.theme
             notification: retained
+            onHoveredChanged: {
+                store.hover(noticeId, hovered);
+                if (noticeId === -1 && root.emailNotice) {
+                    if (hovered) emailExpiry.stop();
+                    else emailExpiry.restart();
+                }
+            }
+            Component.onDestruction: if (hovered) store.hover(noticeId, false)
             enabled: !!sourceNotice && visibilityState.shown
             previews: retained.previews !== false
+            critical: retained.critical === true
             appName: retained.appName || ""
             appIconSource: retained.icon || ""
         }

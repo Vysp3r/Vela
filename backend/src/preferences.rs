@@ -23,7 +23,34 @@ pub fn initialize(root: &Path) -> Result<Value, Error> {
     let state = xdg("XDG_STATE_HOME", ".local/state");
     let path = initialize_at(root, &config, &state).map_err(|_| MIGRATION_ERROR)?;
     let path = path.to_str().ok_or(MIGRATION_ERROR)?;
-    Ok(json!({"path":path}))
+    // History is optional. A damaged file must not prevent preferences loading.
+    let history = history_path(&state).ok();
+    Ok(json!({"path":path, "historyPath":history.as_deref().and_then(Path::to_str)}))
+}
+
+fn history_path(state: &Path) -> io::Result<PathBuf> {
+    let path = state.join("vela/notifications.json");
+    let flags = rustix::fs::OFlags::NOFOLLOW | rustix::fs::OFlags::NONBLOCK;
+    match fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(flags.bits() as i32)
+        .open(&path)
+    {
+        Ok(file) => {
+            let metadata = file.metadata()?;
+            if !metadata.is_file() || metadata.len() > 1024 * 1024 {
+                return Err(io::Error::other("Invalid notification history"));
+            }
+            if metadata.permissions().mode() & 0o777 != 0o600 {
+                file.set_permissions(fs::Permissions::from_mode(0o600))?;
+            }
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            runtime::atomic_file(&path, b"[]")?
+        }
+        Err(error) => return Err(error),
+    }
+    Ok(path)
 }
 
 fn initialize_at(root: &Path, config: &Path, state: &Path) -> io::Result<PathBuf> {
@@ -83,6 +110,19 @@ fn initialize_at(root: &Path, config: &Path, state: &Path) -> io::Result<PathBuf
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn private_history_rejects_links_and_oversize_files() {
+        let state = tempfile::tempdir().unwrap();
+        let path = history_path(state.path()).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"[]");
+        assert_eq!(path.metadata().unwrap().permissions().mode() & 0o777, 0o600);
+        fs::File::create(&path).unwrap().set_len(1_048_577).unwrap();
+        assert!(history_path(state.path()).is_err());
+        fs::remove_file(&path).unwrap();
+        std::os::unix::fs::symlink(state.path().join("other"), path).unwrap();
+        assert!(history_path(state.path()).is_err());
+    }
 
     #[test]
     fn migration_preserves_legacy_bytes_and_prefers_existing_destination() {

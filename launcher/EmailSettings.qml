@@ -124,12 +124,8 @@ Column {
             Toggle { key:"readAction"; text:Email.tr("Offer to mark as read") }
         }
         SettingsGroup {
-            title: Email.tr("Launcher panel")
+            title: Email.tr("Email")
             theme: root.theme
-            Toggle { key:"panel"; text:Email.tr("Show email icon") }
-            Toggle { key:"count"; text:Email.tr("Show unread count instead of a dot") }
-            Toggle { key:"hideEmpty"; text:Email.tr("Hide when there is no unread mail") }
-            Toggle { key:"direct"; text:Email.tr("Open webmail on click") }
             Choice {
                 key:"limit"; title:Email.tr("Recent messages per account")
                 values:[3,5,10,15,20]; labels:values.map(String)

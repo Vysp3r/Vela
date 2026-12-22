@@ -40,7 +40,7 @@ TestCase {
     function test_removedPagesAndSearch() {
         for(const id of ["appearance.fonts","applications.entries","applications.add","applications.hidden","notifications.history","connections","displays.profiles","desktop","desktop.gaming","accessibility","system.info","system.storage","system.backup","system.setup","privacy","privacy.permissions","privacy.clipboard","mouse","keyboard","keyboard.shortcuts","applications.startup","applications.defaults"])
             verify(!Destinations.destinations.some(d=>d.id===id),id);
-        for(const query of ["arrangement","keyboard help","settings arrangement","settings keyboard help","monospace","font rendering","hidden apps","add app","desktop entry","notification retention","notification history","display setups","saved profiles","workspace feedback","reduce motion","app permissions","settings backup","system information","autostart"])
+        for(const query of ["arrangement","keyboard help","settings arrangement","settings keyboard help","monospace","font rendering","hidden apps","add app","desktop entry","display setups","saved profiles","workspace feedback","reduce motion","app permissions","settings backup","system information","autostart"])
             compare(Destinations.search(query).length,0,query);
     }
     function test_search_data() {
@@ -56,6 +56,7 @@ TestCase {
             {tag:"brightness",query:"backlight",destination:"displays.brightness"},
             {tag:"sound",query:"sound output",destination:"sound"},
             {tag:"notifications",query:"message previews",destination:"notifications"},
+            {tag:"history",query:"notification history",destination:"notifications"},
             {tag:"keyboard",query:"keyboard",destination:"keyboard.help",title:"Shortcuts"},
             {tag:"shortcuts",query:"shortcuts",destination:"keyboard.help",title:"Shortcuts"},
             {tag:"lock",query:"screen lock",destination:"privacy.lock"},

@@ -6,7 +6,8 @@ and a shared Rust backend. Current user workflows are documented in the
 
 - Application discovery, search and favorites.
 - A passive local clock/date and a now-playing summary with MPRIS playback shortcuts.
-- Live notifications with actions, expiry, Do Not Disturb and message-preview privacy.
+- Launcher bell with grouped history, unseen dot, optional Email tab, Do Not Disturb and preview privacy.
+- Live notification actions and hover-paused expiry.
 - Native StatusNotifierItem tray support and a Rust Wine/XEmbed bridge.
 - Region, display, visible-window and full-desktop PNG screenshots.
 - Per-display static wallpapers, colors and optional animated particles.

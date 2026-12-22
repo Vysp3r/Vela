@@ -47,11 +47,11 @@ ShellRoot {
         onUpdated: value => { snapshots++; generation = value.generation; }
         onFinished: snapshotReads++
     }
-    Timer { interval: 100; repeat: true; running: true; onTriggered: console.log("TEST_STATE", JSON.stringify({observerReady: observerReady, live: notices.notices.length, summaries: notices.notices.map(n => n.summary), appNames: notices.notices.map(n => notices.appNameFor(n)), profileReads: profileReads, vpnReads: vpnReads, networkReads: networkReads, networkProfiles: network.status.profiles, networkError: network.lastError, snapshots: snapshots, snapshotReads: snapshotReads, generation: generation, snapshotError: snapshot.error, cards: popupCards(popup.contentItem).length, cardIds: popupCards(popup.contentItem), visible: notices.visibleNotices.length, dnd: notices.dnd})) }
+    Timer { interval: 100; repeat: true; running: true; onTriggered: console.log("TEST_STATE", JSON.stringify({observerReady: observerReady, live: notices.notices.length, history: notices.history.entries.map(e => e.summary), summaries: notices.notices.map(n => n.summary), appNames: notices.notices.map(n => notices.appNameFor(n)), profileReads: profileReads, vpnReads: vpnReads, networkReads: networkReads, networkProfiles: network.status.profiles, networkError: network.lastError, snapshots: snapshots, snapshotReads: snapshotReads, generation: generation, snapshotError: snapshot.error, cards: popupCards(popup.contentItem).length, cardIds: popupCards(popup.contentItem), visible: notices.visibleNotices.length, dnd: notices.dnd})) }
     Timer { id: events; interval: 40; repeat: true; onTriggered: { requestedGeneration++; snapshot.schedule(); } }
     IpcHandler {
         target: "test"
-        function state(): string { return JSON.stringify({observerReady: observerReady, live: notices.notices.length, summaries: notices.notices.map(n => n.summary), appNames: notices.notices.map(n => notices.appNameFor(n)), profileReads: profileReads, vpnReads: vpnReads, networkReads: networkReads, networkProfiles: network.status.profiles, networkError: network.lastError, snapshots: snapshots, snapshotReads: snapshotReads, generation: generation, snapshotError: snapshot.error, cards: popupCards(popup.contentItem).length, cardIds: popupCards(popup.contentItem), visible: notices.visibleNotices.length, dnd: notices.dnd}); }
+        function state(): string { return JSON.stringify({observerReady: observerReady, live: notices.notices.length, history: notices.history.entries.map(e => e.summary), summaries: notices.notices.map(n => n.summary), appNames: notices.notices.map(n => notices.appNameFor(n)), profileReads: profileReads, vpnReads: vpnReads, networkReads: networkReads, networkProfiles: network.status.profiles, networkError: network.lastError, snapshots: snapshots, snapshotReads: snapshotReads, generation: generation, snapshotError: snapshot.error, cards: popupCards(popup.contentItem).length, cardIds: popupCards(popup.contentItem), visible: notices.visibleNotices.length, dnd: notices.dnd}); }
         function networkScanBurst(): void {
             networkEvents.apply({network: {profiles: profileFixture, devices: [], networks: [{ssid: "AP"}]}, vpn: networkEvents.vpn});
             for (let i = 0; i < 100; i++) networkEvents.apply({network: networkEvents.network, vpn: networkEvents.vpn});
@@ -72,6 +72,9 @@ ShellRoot {
         function refreshBurst(): void { snapshot.refresh(); snapshot.refresh(); snapshot.refresh(); }
         function dndOn(): void { notices.setDnd(30); }
         function dndBriefly(): void { notices.setDnd(0.01); }
+        function pauseFirst(): void { notices.hover(notices.notices[0].id, true); }
+        function resumeFirst(): void { notices.hover(notices.notices[0].id, false); }
+        function clearHistory(): void { popup.clearHistory(); }
         function dismissFirst(): void { notices.notices[0].dismiss(); }
         function reload(): void { Qt.callLater(() => Quickshell.reload(false)); }
     }

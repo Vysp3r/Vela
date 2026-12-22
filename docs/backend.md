@@ -428,12 +428,14 @@ monitored folder can give it a new UID and count as a delivery there.
 
 Settings live under Notifications → Email. The Spacemail preset uses the
 [provider’s login page](https://www.spaceship.com/en-GB/knowledgebase/login-to-spacemail-webmail/).
-The launcher envelope shows one accent dot for any unread mail by default.
-The numeric count is optional. The tooltip and popup retain per-account counts.
-The item popup
-uses the launcher’s selected display, logical coordinates and theme scale.
-Vela has no independent persistent panel or configurable edge. Direct clicks
-prefer the first configured webmail account with unread mail, then the first
-with a URL. Notifications use the native NotificationWindow card, DND and
+The launcher bell opens [notification history](ui.md) and an Email tab when
+monitoring is active. Its tooltip and the Email tab retain per-account counts.
+The popup uses the launcher’s selected display, logical coordinates and theme
+scale. Vela has no independent persistent panel or configurable edge. When
+Open webmail is enabled, clicking a live mail card or its Open webmail action
+requests the configured HTTPS site in the default browser. Grouped alerts
+prefer the first account with unread mail and a URL. The URL opens webmail,
+with no assumption that an IMAP UID maps to a browser message link.
+Notifications use the native NotificationWindow card, DND and
 preview policy. A 900 ms burst becomes one card. Single-message actions target
 the original mailbox and UID. Sender and subject privacy apply to notifications.

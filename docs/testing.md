@@ -278,7 +278,10 @@ Run in private scratch storage from the checkout. The integration test uses
 OpenSSL, jq, gnome-keyring-daemon and a private session bus without activation.
 The generated certificate is trusted only by the test processes. No external
 provider or existing login is needed. The GUI fixture uses Cage with headless
-wlroots, the production launcher and synthetic worker events.
+wlroots, the production launcher and synthetic worker events. It exercises
+the bell, grouped history, seen state, privacy, retention, dismissal and mail
+counts independently. The private notification integration test also checks
+replacement, hover expiry, transient exclusion and shell reload.
 
 ```sh
 ~/.local/bin/codex-build-tmp env PROFILE_FLAG=--release bash tests/run-email.sh

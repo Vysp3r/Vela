@@ -38,6 +38,7 @@ var controls = [
     ["Font size","appearance","interfaceFontSizeCombo","font size text points typography"],
     ["Icon theme","appearance","iconThemeCombo","icons applications desktop appearance theme"],
     ["Message previews","notifications","notificationPreviews","notifications privacy application"],
+    ["Notification history","notifications","rememberNotifications","notification retention keep previews remember across sessions"],
     ["Do Not Disturb","notifications","notificationDnd","silence quiet popups"],
     ["Sound output","sound","audioViewHint","audio speakers headphones output"],
     ["Microphone","sound.input","audioViewHint","sound audio input recording microphone level"],

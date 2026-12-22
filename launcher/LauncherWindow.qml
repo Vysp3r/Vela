@@ -417,6 +417,7 @@ PanelWindow {
                 }
                 LauncherParts.StatusRow {
                     emailService: window.preferences.emailService || null
+                    notificationCenter: window.notificationCenter
                     onNativeMenuRequested: (item, position) => {
                         // Wine and other application-owned menus sit below the launcher layer.
                         visibilityState.openingNativeMenu = true;

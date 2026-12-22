@@ -1,4 +1,5 @@
 import QtQuick
+import QtTest
 import Quickshell
 import "notifications"
 
@@ -6,6 +7,7 @@ ShellRoot {
     id: root
     property int phase: 0
     property int invokedActions: 0
+    TestCase { id: pointer; when: false }
     Theme { id: theme; lightTheme: root.phase === 1; uiScale: root.phase === 1 ? 1.25 : 1 }
     FloatingWindow {
         implicitWidth: 560
@@ -80,8 +82,15 @@ ShellRoot {
                 console.error("UI_FAIL: notification action label fallback"); Qt.quit(); return;
             }
             const before = root.invokedActions;
-            defaultAction.trigger(); customAction.trigger();
-            if (root.invokedActions !== before + 2) {
+            pointer.mouseClick(blankActionCard,12,12,Qt.LeftButton);
+            blankActionCard.previews = false;
+            pointer.mouseClick(blankActionCard,12,12,Qt.LeftButton);
+            blankActionCard.previews = true;
+            if (root.invokedActions !== before + 1) {
+                console.error("UI_FAIL: default action or private click"); Qt.quit(); return;
+            }
+            root.findAction(blankActionCard).trigger(); customAction.trigger();
+            if (root.invokedActions !== before + 3) {
                 console.error("UI_FAIL: notification action invocation"); Qt.quit(); return;
             }
             cards.grabToImage(result => {

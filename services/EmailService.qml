@@ -10,6 +10,8 @@ Scope {
     required property var notifications
     required property var network
     readonly property var options: preferences.email
+    readonly property string noticePolicy: JSON.stringify([options.hideSender, options.hideSubject, options.openAction, options.readAction])
+    onNoticePolicyChanged: if (notifications) notifications.clearEmail()
     property bool installed: false
     FileView {
         path: Quickshell.shellPath("services/email.enabled")
@@ -23,7 +25,6 @@ Scope {
     property var snapshots: ({})
     readonly property var accounts: options.accounts.map(a => Email.summarize(a, snapshots, options.limit))
     readonly property int count: accounts.reduce((sum,a) => sum + a.count,0)
-    readonly property bool panelVisible: monitoring && options.panel && (!options.hideEmpty || count > 0)
     readonly property string tooltip: accounts.map(a => a.account.name + " · " + (a.error ? describe(a.error) : a.ready ? a.count : "…")).join("\n")
     readonly property string webmail: accounts.find(a => a.count && a.account.webmail)?.account.webmail
         || accounts.find(a => a.account.webmail)?.account.webmail || ""
