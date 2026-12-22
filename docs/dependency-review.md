@@ -10,7 +10,7 @@ with the declared Arch/CachyOS shared-library dependencies.
 The [dependency inventory](../backend/DEPENDENCIES.md) covers the backend and tooling
 lockfiles, including target-specific crates. Every resolved third-party crate declares
 a license. Select MIT where the upstream expression offers it. Other locked crates
-declare Apache-2.0 (including its LLVM exception) or Zlib. `unicode-ident` additionally
+declare Apache-2.0 (including its LLVM exception), 0BSD, BSD-3-Clause or Zlib. `unicode-ident` additionally
 declares Unicode-3.0. Legacy `MIT/Apache-2.0` expressions
 are upstream dual-license declarations. Vela's modified xembsni tray host retains
 its upstream MIT OR Apache-2.0 declaration and author attribution.
@@ -25,6 +25,7 @@ The release binaries dynamically link the distribution's GLib and GIO,
 PulseAudio libraries (LGPL-2.1-or-later) and ordinary compiler/C runtime libraries.
 Native Quickshell integration also uses PipeWire (MIT). Shared libraries are not
 copied into the Vela payload.
+The optional email notifier links system OpenSSL and uses the platform CA store.
 
 Quickshell 0.3.1 is LGPL-3.0-only. The used Qt 6 modules offer LGPLv3/GPLv3 options
 compatible with Vela's GPLv3 use; no commercial Qt option is selected. See
