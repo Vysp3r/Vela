@@ -1,7 +1,7 @@
 # Local release recipe for the Vela split packages.
 pkgbase=vela
 pkgname=('vela' 'vela-sddm-config' 'vela-hyprlock-config' 'vela-hypridle-config' 'vela-desktop')
-pkgver=0.1.20
+pkgver=0.1.21
 pkgrel=1
 pkgdesc='Minimal keyboard-first desktop shell for Hyprland'
 arch=('x86_64')
@@ -26,7 +26,7 @@ depends=(
 makedepends=('cargo' 'pkgconf')
 checkdepends=('lua' 'desktop-file-utils' 'cage' 'qt6-tools' 'xorg-server-xvfb' 'hyprsunset')
 source=("$pkgbase-$pkgver.tar.gz")
-sha256sums=('b03d074d13730018ca1a55811e14a1f5b317d6bb93642675c0838c805eb41140')
+sha256sums=('c077071535103160d426353697af8f8b9cdcca50da05fd71b8caddbd9164694b')
 
 prepare() {
   cd "$srcdir/vela-$pkgver"
