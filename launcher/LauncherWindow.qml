@@ -130,32 +130,57 @@ PanelWindow {
     property var favorites: favoriteIds.map(id => applications.find(entry => entry && entry.id === id && !entry.noDisplay)
         || ({id: id, name: id + " (unavailable)", unavailable: true})).slice(0, window.preferences.pinLimit)
     readonly property var results: activeSearchIndex ? search(appState.searchText) : []
-    property var currentItems: appState.searchText.trim() ? results : favorites
+    property var currentItems: searching ? results : favorites
     onCurrentItemsChanged: {
-        if (!appState.searchText.trim())
+        if (!searching)
             appState.selectedIndex = Math.max(0, Math.min(appState.selectedIndex, currentItems.length - 1));
     }
     property date now: new Date()
     readonly property bool detailView: Catalog.detailPages.includes(appState.activePopover)
 
     // Track desktop entry fields only while a launcher query needs them.
-    readonly property bool searchIndexActive: appState.launcherOpen && appState.searchText.trim().length > 0
+    readonly property bool searchIndexActive: appState.launcherOpen && searching
+    property var selectedCategories: []
+    property bool otherCategoriesExpanded: false
+    readonly property bool searching: selectedCategories.length > 0 || appState.searchText.trim().length > 0
     // Subscribe to the query only after the index exists. An empty catalogue is still active.
     readonly property var activeSearchIndex: searchIndexActive ? buildSearchIndex() : null
     readonly property var searchIndex: activeSearchIndex || []
+    // Reuse category counts across edits, releasing them with the picker.
+    readonly property bool categorySearchActive: searchIndexActive && AppSearch.isCategoryQuery(appState.searchText.trim().toLowerCase())
+    readonly property var activeCategories: categorySearchActive && activeSearchIndex
+        ? AppSearch.categoryCatalog(activeSearchIndex, selectedCategories) : null
     function buildSearchIndex() {
         return applications.filter(entry => entry && !entry.noDisplay)
             .map(entry => AppSearch.normalize(entry, window.preferences.appName(entry)));
     }
     function search(raw) {
         const query = raw.trim().toLowerCase();
-        if (!query) return [];
-        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query);
-        return AppSearch.merge(apps, SearchProviders.search(raw).concat(Catalog.actions()), query);
+        if (!query && !selectedCategories.length) return [];
+        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query, activeCategories, selectedCategories, otherCategoriesExpanded);
+        const actions = selectedCategories.length || AppSearch.isCategoryQuery(query) ? [] : SearchProviders.search(raw).concat(Catalog.actions());
+        return AppSearch.merge(apps, actions, query);
+    }
+    function removeCategory(index) {
+        selectedCategories = selectedCategories.filter((_, i) => i !== index);
+        appState.selectedIndex = 0;
+        searchField.focusInput();
     }
     function launch(index) {
         const entry = currentItems[index];
         if (!entry || entry.unavailable) return;
+        if (entry.kind === "categoryGroup") {
+            otherCategoriesExpanded = !otherCategoriesExpanded;
+            searchField.focusInput();
+            return;
+        }
+        if (entry.kind === "category") {
+            selectedCategories = selectedCategories.concat([entry]);
+            appState.searchText = "";
+            appState.selectedIndex = 0;
+            searchField.focusInput();
+            return;
+        }
         if (entry.kind === "action") {
             if (entry.destination) { captureOrigin(card.Window.window ? card.Window.window.activeFocusItem : null); openSettings(entry.destination, entry.anchor || ""); return; }
             if(entry.section !== undefined) { captureOrigin(card.Window.window ? card.Window.window.activeFocusItem : null); openSettings(SettingsDestinations.resolve(entry.section).id, ""); return; }
@@ -176,6 +201,11 @@ PanelWindow {
             if (window.detailView && detail) detail.closePage();
             else backPage();
         }
+        else if (categorySearchActive) appState.searchText = "";
+        else if (selectedCategories.length) {
+            removeCategory(selectedCategories.length - 1);
+            appState.searchText = "category:";
+        }
         else if (appState.searchText) appState.searchText = "";
         else appState.launcherOpen = false;
     }
@@ -191,6 +221,8 @@ PanelWindow {
             Qt.callLater(() => { if (window.searchField) window.searchField.focusInput(); });
         } else {
             // Navigation belongs to this launcher visit; drafts have a separate lifetime.
+            selectedCategories = [];
+            otherCategoriesExpanded = false;
             settingsMemory.resetNavigation = true;
             settingsMemory.navigation = null;
         }
@@ -213,7 +245,10 @@ PanelWindow {
             window.settingsMemory.resetNavigation = false;
             window.settingsMemory.navigation = null;
         }
-        function onSearchTextChanged() { window.appState.selectedIndex = 0 }
+        function onSearchTextChanged() {
+            window.otherCategoriesExpanded = false;
+            window.appState.selectedIndex = 0;
+        }
         function onActivePopoverChanged() {
             if (window.normalizingPage) return;
             const requested = window.appState.activePopover;
@@ -325,7 +360,10 @@ PanelWindow {
                     theme: window.theme
                     appState: window.appState
                     itemCount: window.currentItems.length
-                    onResultMenuRequested: { if (window.appState.searchText.trim()) searchResults.openSelectedMenu(); }
+                    categories: window.selectedCategories
+                    canComplete: window.categorySearchActive && itemCount > 0
+                    onRemoveRequested: index => window.removeCategory(index)
+                    onResultMenuRequested: { if (window.searching) searchResults.openSelectedMenu(); }
                     onActivate: window.launch(window.appState.selectedIndex)
                     onDismissRequested: window.handleEscape()
                     onFocusControlsRequested: status.focusFirstControl()
@@ -336,7 +374,7 @@ PanelWindow {
                     }
                     onMoveRequested: offset => {
                         const i = window.appState.selectedIndex;
-                        if (!window.appState.searchText && window.favorites[i] && window.favorites[i + offset]) {
+                        if (!window.searching && window.favorites[i] && window.favorites[i + offset]) {
                             window.preferences.move(window.favorites[i].id, window.favorites[i + offset].id);
                             window.appState.selectedIndex = i + offset;
                         }
@@ -365,14 +403,14 @@ PanelWindow {
                         anchors { top: sectionTitle.bottom; topMargin: sectionTitle.visible ? window.theme.normal : 0; left: parent.left; right: parent.right }
                         id: emptyState
                         visible: !window.currentItems.length
-                        text: window.appState.searchText.trim() ? "No matching results." : "Search for an app, then right-click or press Ctrl+P to pin it."
+                        text: window.categorySearchActive ? "No matching categories." : window.searching ? "No matching results." : "Search for an app, then right-click or press Ctrl+P to pin it."
                         wrapMode: Text.Wrap; color: window.theme.secondaryText; font.pixelSize: window.theme.bodyText
                     }
                     LauncherParts.AppGrid {
                         id: appGrid
                         selectionEnabled: searchField.inputActiveFocus
                         anchors { top: sectionTitle.bottom; topMargin: sectionTitle.visible ? window.theme.normal : 0; left: parent.left; right: parent.right; bottom: parent.bottom }
-                        visible: !window.appState.searchText.trim()
+                        visible: !window.searching
                         preferences: window.preferences
                         theme: window.theme; appState: window.appState; entries: window.favorites
                         onActivated: index => window.launch(index)
@@ -385,7 +423,8 @@ PanelWindow {
                         selectionEnabled: searchField.inputActiveFocus
                         onFocusSearchRequested: searchField.focusInput()
                         anchors { top: sectionTitle.bottom; topMargin: sectionTitle.visible ? window.theme.normal : 0; left: parent.left; right: parent.right; bottom: parent.bottom }
-                        visible: !!window.appState.searchText.trim()
+                        visible: window.searching
+                        filtersActive: window.selectedCategories.length > 0
                         preferences: window.preferences
                         theme: window.theme; appState: window.appState; entries: window.results
                         onActivated: index => window.launch(index)
@@ -436,7 +475,7 @@ PanelWindow {
                     }
                     onFocusAppsRequested: {
                         if (window.detailView) detail.focusBack();
-                        else if (!window.appState.searchText.trim() && window.favorites.length) appGrid.focusSelected();
+                        else if (!window.searching && window.favorites.length) appGrid.focusSelected();
                         else searchField.focusInput();
                     }
                     id: status

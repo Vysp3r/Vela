@@ -1,16 +1,38 @@
 .pragma library
 
+// Desktop category IDs often differ from the labels used in application menus.
+const categoryAliases = new Map([
+    ["audiovideo", ["multimedia"]],
+    ["development", ["programming"]],
+    ["game", ["games", "gaming"]],
+    ["network", ["internet"]],
+    ["utility", ["utilities", "accessories"]],
+    ["webbrowser", ["browser", "browsers"]]
+]);
+
+function categoryTerms(ids) {
+    const terms = [];
+    for (const id of ids) {
+        terms.push(id);
+        const aliases = categoryAliases.get(id);
+        if (aliases) terms.push(...aliases);
+    }
+    return terms;
+}
+
 function normalize(entry, displayName) {
     const name = displayName.toLowerCase();
     const original = entry.name || "";
     const alias = original && original !== displayName ? original.toLowerCase() : "";
     const names = alias && alias !== name ? name + " " + alias : name;
     const generic = (entry.genericName || "").toLowerCase();
-    const keywords = entry.keywords, categories = entry.categories;
+    const keywords = entry.keywords;
+    const categories = Array.from(entry.categories || [], tag => tag.trim().toLowerCase());
     return {entry, displayName, name, alias, generic, id:(entry.id || "").toLowerCase(),
+        categories,
         nameWords:names.split(/[\s._-]+/),
         haystack:names + " " + generic + " " + (keywords ? keywords.join(" ").toLowerCase() : "")
-            + " " + (categories ? categories.join(" ").toLowerCase() : "")};
+            + " " + categoryTerms(categories).join(" ")};
 }
 
 // One insertion, deletion, substitution or adjacent transposition. Short queries
@@ -76,18 +98,100 @@ function score(fields, query, fuzzy, queryWords) {
     return 0;
 }
 
-function ranked(index, query) {
+function isCategoryQuery(query) { return query.startsWith("category:") || query.startsWith("#"); }
+
+const primaryIcons = new Map([
+    ["game", "input-gaming"], ["graphics", "applications-graphics"],
+    ["development", "applications-development"], ["office", "applications-office"],
+    ["network", "network-wired"], ["utility", "applications-utilities"],
+    ["audio", "audio-x-generic"], ["video", "tv"], ["audiovideo", "media-playback-start"],
+    ["settings", "emblem-system"], ["system", "video-display"],
+    ["education", "edit-paste"], ["science", "accessories-calculator"],
+    ["webbrowser", "website"], ["email", "mail-unread"], ["music", "folder-music"]
+]);
+const technicalTags = new Set(["gtk", "qt", "kde", "gnome", "xfce", "lxqt", "motif", "java",
+    "consoleonly", "core", "application"]);
+
+function matchesCategories(fields, selected) {
+    return selected.every(item => fields.categories.includes(item.id));
+}
+
+function categoryLabel(id, tag) {
+    if (id === "game") return "Games";
+    if (id === "utility") return "Utilities";
+    if (id === "audiovideo") return "Audio & Video";
+    return tag.replace(/([a-z])([A-Z])/g, "$1 $2");
+}
+
+function categoryCatalog(index, selected = []) {
+    const categories = new Map();
+    const chosen = new Set(selected.map(item => item.id));
+    for (const fields of index) {
+        if (!matchesCategories(fields, selected)) continue;
+        const entry = fields.entry;
+        for (const tag of entry.categories || []) {
+            const id = tag.trim().toLowerCase();
+            if (!id || chosen.has(id) || /\s/.test(id)) continue;
+            if (!categories.has(id))
+                categories.set(id, {name:categoryLabel(id, tag.trim()), apps:new Set()});
+            categories.get(id).apps.add(entry.id);
+        }
+    }
+    const rows = [];
+    for (const [id, category] of categories) {
+        const count = category.apps.size;
+        const icon = primaryIcons.get(id) || (id.endsWith("game") ? "input-gaming" : "applications-utilities");
+        const entry = {kind:"category", id, name:category.name,
+            genericName:"Category · " + count + (count === 1 ? " app" : " apps"),
+            iconSource:"../icons/" + icon + "-symbolic.svg"};
+        const terms = categoryTerms([id]);
+        terms.push(entry.name.toLowerCase());
+        const technical = id.startsWith("x-") || technicalTags.has(id);
+        rows.push({entry, terms, technical});
+    }
+    return rows;
+}
+
+function categoryMatches(rows, text, expanded) {
+    const matches = [];
+    let otherCount = 0;
+    for (const {entry, terms, technical} of rows) {
+        if (technical && !text) {
+            ++otherCount;
+            if (expanded) matches.push({entry, rank:10});
+            continue;
+        }
+        if (!terms.some(term => term.includes(text))) continue;
+        let rank = primaryIcons.has(entry.id) ? 40 : 30;
+        if (text) rank = terms.includes(text) ? 50 : terms.some(term => term.startsWith(text)) ? 40 : 30;
+        matches.push({entry, label:entry.name, rank});
+    }
+    if (otherCount) {
+        matches.push({rank:20, entry:{kind:"categoryGroup", id:"other categories", name:"Other categories",
+            genericName:(expanded ? "Hide " : "Show ") + otherCount + (otherCount === 1 ? " technical tag" : " technical tags"),
+            iconSource:"../icons/view-more-symbolic.svg", expanded}});
+    }
+    return matches.sort(order);
+}
+
+function ranked(index, query, categories, selected = [], expanded = false) {
     query = query.trim().toLowerCase();
-    if (!query || query.length > 200) return [];
+    if ((!query && !selected.length) || query.length > 200) return [];
+    if (isCategoryQuery(query)) {
+        const text = query.slice(query.startsWith("#") ? 1 : "category:".length).trim();
+        return categoryMatches(categories || categoryCatalog(index, selected), text, expanded);
+    }
     const words = query.split(/\s+/), matches = [];
     for (const fields of index) {
-        const rank = score(fields, query, false, words);
+        if (selected.length && !matchesCategories(fields, selected)) continue;
+        const rank = query ? score(fields, query, false, words) : 30;
         if (rank) retainMatch(matches, fields, rank);
     }
     // Short words can only match by prefix, which accepts no additional
     // results after the literal pass.
     if (!matches.length && words.some(word => word.length >= 4)) {
         for (const fields of index) {
+            if (selected.length && !matchesCategories(fields, selected)) continue;
             if (matchNameWords(words, fields.nameWords, true))
                 retainMatch(matches, fields, 10);
         }
@@ -116,7 +220,9 @@ function compareMatch(rank, label, entry, other) {
     return other.rank - rank || Number(!!entry.kind) - Number(!!other.entry.kind)
         || (label || entry.name || "").localeCompare(other.label || other.entry.name || "");
 }
-function search(index, query) { return ranked(index, query).map(match => match.entry); }
+function search(index, query, selected = [], expanded = false) {
+    return ranked(index, query, null, selected, expanded).map(match => match.entry);
+}
 
 function staticFields(title, description, keywords) {
     const name = title.toLowerCase().replace(/^open /, "");

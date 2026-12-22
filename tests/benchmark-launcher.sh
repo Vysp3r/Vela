@@ -68,6 +68,21 @@ QML
         compare(search("new")[0].id,"two");
         check(6,8,0);
         preferences.prefix = "";
+
+        applications = [{name:"Chess", id:"chess", categories:["Game"]}];
+        appState.searchText = "category:";
+        appState.launcherOpen = true;
+        const catalog = activeCategories;
+        compare(results[0].id, "game");
+        appState.searchText = "category:gr";
+        verify(activeCategories === catalog);
+        compare(results.length, 0);
+        applications = [{name:"Paint", id:"paint", categories:["Graphics"]}];
+        verify(activeCategories !== catalog);
+        compare(results[0].id, "graphics");
+        appState.searchText = "paint";
+        compare(activeCategories, null);
+        appState.launcherOpen = false;
     }
     function proc(file) {
         const xhr = new XMLHttpRequest();

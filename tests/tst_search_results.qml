@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtTest
 import ".."
-import "../launcher"
+import "../launcher" as Launcher
 
 TestCase {
     id: test
@@ -20,12 +20,42 @@ TestCase {
         function appIcon(entry) { return ""; }
         function toggle(id) { favorites = favorites.includes(id) ? [] : [id]; }
     }
-    SearchResults {
+    Launcher.SearchResults {
         id: results
         width: 450; height: 280
         theme: theme; appState: state; preferences: prefs
     }
     SignalSpy { id: activation; target: results; signalName: "activated" }
+    Component {
+        id: searchInput
+        Launcher.SearchField {
+            y: 285; width: 450
+            onRemoveRequested: index => categories = categories.filter((_, i) => i !== index)
+        }
+    }
+    function test_categoryChips() {
+        const field = createTemporaryObject(searchInput, test, {theme:theme, appState:results.appState});
+        const games = {id:"game", name:"Games", iconSource:"../icons/input-gaming-symbolic.svg"};
+        const development = {id:"development", name:"Development", iconSource:"../icons/applications-development-symbolic.svg"};
+        const longTag = {id:"long", name:"An unusually long category label", iconSource:games.iconSource};
+        results.appState.searchText = "";
+        for (const scale of [1, 1.25]) {
+            theme.uiScale = scale;
+            theme.lightTheme = scale > 1;
+            field.categories = [games];
+            wait(30);
+            const first = findChild(field, "removeCategory-game");
+            verify(first.mapToItem(field, 0, 0).x >= 0, "First chip scrolled out of view");
+            field.categories = [games, development, longTag];
+            wait(30);
+            const last = findChild(field, "removeCategory-long");
+            const x = last.mapToItem(field, 0, 0).x;
+            verify(x >= 0 && x + last.width <= field.leftPadding, "Newest chip must be fully visible");
+            verify(field.width - field.leftPadding - field.rightPadding >= field.width / 3);
+            mouseClick(last, last.width / 2, last.height / 2);
+            compare(field.categories.length, 2);
+        }
+    }
     function entries() {
         return [{id: "a", name: "App A"}, {id: "b", name: "App B"},
             {destination: "network", name: "Network", kind: "action"}];

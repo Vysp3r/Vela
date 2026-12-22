@@ -1,8 +1,30 @@
-# Settings search
+# Launcher search
 
 Launcher search includes applications, settings and shell actions. Application
 results come from desktop entries. Use the workspace switcher to find workspaces
 with running windows.
+
+Application search indexes the `Categories` list from each visible desktop entry.
+Ordinary queries match category IDs and common menu labels such as `games`,
+`utilities`, `internet`, `browsers`, `programming` and `multimedia` alongside app names
+and keywords.
+
+Both `category:` and `#` open the category picker. Common categories appear
+first with symbolic icons, followed by more specific categories. Expand
+**Other categories** to browse technical tags such as GTK, Qt and vendor
+extensions. Typing searches all groups by label, ID and alias regardless of
+case. Exact matches come first, followed by prefixes and then matches within
+a name. Even an exact match such as `#games` stays in the picker. Aliases
+do not create extra rows. The 40-app limit does not apply to categories.
+
+Clicking a category or pressing Tab or Enter adds a removable chip and clears
+the editable text. The launcher shows only apps tagged with every selected
+category. Type an app name to narrow the results or start another picker with
+`#`. Additional choices exclude selected categories and show counts within the
+filtered set. Escape cancels an open picker. From filtered results it removes
+the last chip and reopens the picker. Backspace in an empty field removes the
+last chip. Closing the launcher clears all filters.
+
 `services/SearchProviders.js` adds local Settings results, with a 200-character input
 limit and at most six matches. It does not start processes or use a network.
 

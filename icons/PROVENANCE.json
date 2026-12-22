@@ -4,6 +4,21 @@
   "variants": "Each entry covers icons/<file> and icons/light/<file>.",
   "assets": [
     {
+      "file": "applications-development-symbolic.svg",
+      "source": "Original development category artwork created for Vela",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "file": "applications-graphics-symbolic.svg",
+      "source": "Original graphics category artwork created for Vela",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "file": "applications-office-symbolic.svg",
+      "source": "Original office category artwork created for Vela",
+      "license": "GPL-3.0-or-later"
+    },
+    {
       "file": "mail-unread-symbolic.svg",
       "source": "Original envelope artwork created for Vela",
       "license": "GPL-3.0-or-later"
