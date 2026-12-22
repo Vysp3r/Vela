@@ -2,6 +2,7 @@
   "qml": [
     "tests/tst_accessibility.qml",
     "tests/tst_app_launch.qml",
+    "tests/tst_app_menu.qml",
     "tests/tst_appearance_keyboard.qml",
     "tests/tst_battery_page.qml",
     "tests/tst_capture_page.qml",

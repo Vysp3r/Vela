@@ -258,6 +258,8 @@ fn suites(root: &Path, mode: Mode, logs: &Path, inventory: Inventory) -> Result<
                 .ok_or("Invalid inventory path")?;
             let args = if executable == "lua" {
                 vec![executable, file]
+            } else if file == "tests/tst_app_menu.qml" {
+                vec!["bash", "tests/app-menu.sh"]
             } else {
                 vec![executable, "-input", file]
             };

@@ -138,6 +138,8 @@ Screen recording is delegated to external applications such as OBS; Vela has no 
 
 ### Optional desktop applications
 
+The optional `exo` package provides `exo-desktop-item-edit` for the launcher’s **Modify** action.
+
 LibreWolf and Thunar are optional dependencies, not installed automatically with
 Vela. For Thunar, `gvfs` supports trash, removable storage and remote filesystems;
 add `gvfs-mtp` for Android MTP file transfer and `gvfs-dnssd` for WebDAV and

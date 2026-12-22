@@ -26,7 +26,7 @@ depends=(
 makedepends=('cargo' 'pkgconf')
 checkdepends=('lua' 'desktop-file-utils' 'cage' 'qt6-tools' 'xorg-server-xvfb' 'hyprsunset')
 source=("$pkgbase-$pkgver.tar.gz")
-sha256sums=('e7a2755013868367b2983871e5104a8d26bbde3696a66ab127236127b0258447')
+sha256sums=('b03d074d13730018ca1a55811e14a1f5b317d6bb93642675c0838c805eb41140')
 
 prepare() {
   cd "$srcdir/vela-$pkgver"
@@ -58,6 +58,7 @@ package_vela() {
     'hyprsunset: Night Light controls'
     'gnome-keyring: optional Secret Service and login keyring'
     'librewolf: suggested web browser'
+    'exo: modify application desktop entries from the launcher'
     'thunar: suggested file manager (or configure another default file manager)'
     'tumbler: thumbnail previews in Thunar'
     'thunar-volman: removable device management in Thunar'
