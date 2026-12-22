@@ -383,3 +383,55 @@ Run the full and package checks for staged QML, screenshot lifecycle, private
 compositor/audio fixtures and disposable installation coverage. Record live reload
 separately. Private fixtures do not establish real device pairing, network reconnection,
 audio-profile changes, clipboard paste, capture rendering.
+
+## Optional IMAP worker
+
+`backend/email` builds the separate `vela-email-notifier` workspace binary.
+The optional package owns the executable, its relative anchor and
+`services/email.enabled`. The shell checks the marker at startup. Core has no
+link to IMAP, TLS or keyring libraries. `EmailService.qml` uses the existing
+ProcessSupervisor to run one child while monitoring accounts or performing
+an explicit account operation. Disabling monitoring releases its session
+subscription and stops the child when edits finish. No systemd mail service.
+
+The private newline JSON pipe accepts configure, refresh, reconnect, read,
+test, save and remove. A configuration generation invalidates old results and
+cancels the previous task set. A snapshot identifies an account ID, folder,
+UIDVALIDITY and the most recent unread UIDs. Only test and save accept a
+password. Preferences whitelist public account fields. The keyring stores an
+encrypted-session Secret Service item by opaque ID and verifies host, port,
+TLS mode and username before reusing the password. Missing or locked keyrings
+produce a local error. Removal must delete the item before dropping the account.
+Webmail links require HTTPS. Password or app-password LOGIN runs only over
+certificate-verified implicit TLS or mandatory STARTTLS. OAuth is unsupported.
+
+We selected [async-imap](https://docs.rs/async-imap/0.12.0/async_imap/) for
+its Tokio client, tagged commands and typed responses. [imap-next](https://docs.rs/imap-next/)
+would require implementing more session management around its protocol engine.
+IDLE uses the tagged API to observe pre-continuation changes and rejection.
+Up to 12 accounts with eight folders each use one connection per selected
+folder. Provider connection limits still apply. IDLE renews after 25 minutes,
+with 30–3600 second polling if disabled, unadvertised or rejected. Network
+and logind events request reconnection. Transport errors retry with jitter
+and exponential backoff. Authentication refusal pauses until a manual refresh
+or configuration change.
+
+Each scan selects the folder and searches UNSEEN UNDELETED UIDs. Read actions
+check the mailbox generation before UID STORE. Header fetches request only
+INTERNALDATE and up to 8192 bytes of From and Subject via BODY.PEEK for missing
+recent entries. The panel merges folder results by received time and limits
+the list per account. No mail cache is written. A first scan, configuration
+replacement or UIDVALIDITY change takes a silent baseline. Reconnects retain
+the in-memory UID high-water mark. Mail received while Vela was stopped appears
+in counts and the optional startup summary. Moving a message into another
+monitored folder can give it a new UID and count as a delivery there.
+
+Settings live under Notifications → Email. The Spacemail preset uses the
+[provider’s login page](https://www.spaceship.com/en-GB/knowledgebase/login-to-spacemail-webmail/).
+The envelope belongs to the existing launcher status row. Its item popup
+uses the launcher’s selected display, logical coordinates and theme scale.
+Vela has no independent persistent panel or configurable edge. Direct clicks
+prefer the first configured webmail account with unread mail, then the first
+with a URL. Notifications use the native NotificationWindow card, DND and
+preview policy. A 900 ms burst becomes one card. Single-message actions target
+the original mailbox and UID. Sender and subject privacy apply to notifications.

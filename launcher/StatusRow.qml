@@ -7,6 +7,7 @@ Item {
     required property var audioService
 
     property var powerService: null
+    property var emailService: null
     required property var theme
     required property var appState
     required property var trayService
@@ -26,6 +27,7 @@ Item {
     function focusFirstControl() {
         const tray = trayItems.itemAt(0);
         if (tray) { tray.forceActiveFocus(); return; }
+        if (email.item) { (email.item as Item).forceActiveFocus(); return; }
         for (let index = 0; index < fixedButtons.count; index++) {
             const button = fixedButtons.itemAt(index) as DeviceButton;
             if (button && button.availableInRow && button.enabled) { button.forceActiveFocus(); return; }
@@ -209,6 +211,17 @@ Item {
         Row {
             id: fixed
             objectName: "fixedSystemButtons"
+            Loader {
+                id: email
+                active: !!root.emailService?.panelVisible
+                visible: active
+                sourceComponent: EmailButton {
+                    theme: root.theme
+                    service: root.emailService
+                    appState: root.appState
+                    navigateUp: () => root.focusAppsRequested()
+                }
+            }
             spacing: root.theme.tight
             Repeater {
                 id: fixedButtons

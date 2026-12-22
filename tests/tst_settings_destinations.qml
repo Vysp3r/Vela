@@ -24,9 +24,9 @@ TestCase {
     }
     function test_submenus() {
         const grouped = Destinations.categories.filter(category => category.children.length);
-        compare(grouped.map(category => category.title).join("|"), "Connectivity|Sound|Displays|Appearance");
+        compare(grouped.map(category => category.title).join("|"), "Connectivity|Sound|Displays|Appearance|Notifications");
         compare(grouped.map(category => category.children.map(child => child.title).join("|")).join(";"),
-            "Network|Bluetooth;Output|Input|Applications;Monitors|Brightness|Night Light;Style|Wallpaper");
+            "Network|Bluetooth;Output|Input|Applications;Monitors|Brightness|Night Light;Style|Wallpaper;General|Email");
         for (const category of grouped) {
             compare(Destinations.pageFor(category.id), category.children[0].id);
             for (const child of category.children) {

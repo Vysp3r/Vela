@@ -56,6 +56,8 @@ Type to find an app or setting, check what’s playing, or open a tray menu.
 - **Desktop** — Switch workspaces with window previews, manage notifications,
   and control playback with media keys. Capture a region, window, display, or
   the full desktop.
+- **Email** — Optional IMAP unread counts, notifications and quick actions in the launcher.
+  Included in `vela-desktop` through `vela-email-notifier` and disabled by default.
 - **Settings** — Manage sound, networking, Bluetooth, and displays. Customize
   themes, fonts, and per-display wallpapers.
 - **Integration** — Set up Hyprland shortcuts and startup at login. Optional

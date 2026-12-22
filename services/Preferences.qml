@@ -1,9 +1,13 @@
+import "Email.js" as Email
 import QtQuick
 import Quickshell
 import Quickshell.Io
 
 Scope {
     id: root
+    property var emailService: null
+    property var email: Email.settings({})
+    function setEmail(changes) { email = Email.settings(Object.assign({}, email, changes)); save(); }
     readonly property int pinLimit: 12
     property var trayOrder: []
     function setTrayOrder(order) { trayOrder = order; save(); }
@@ -102,7 +106,7 @@ Scope {
         } }
     }
     function privateSettings() {
-        return Object.assign({}, loadedFields, { trayOrder: trayOrder, privacy: privacy, nightLight: nightLight, audioNames: audioNames, favorites: favorites, reducedMotion: reducedMotion, textScale: textScale, highContrast: highContrast, largeTargets: largeTargets, lightTheme: lightTheme,
+        return Object.assign({}, loadedFields, { email: Email.settings(email), trayOrder: trayOrder, privacy: privacy, nightLight: nightLight, audioNames: audioNames, favorites: favorites, reducedMotion: reducedMotion, textScale: textScale, highContrast: highContrast, largeTargets: largeTargets, lightTheme: lightTheme,
             screenshotDirectory: screenshotDirectory,
             screenshotCopyToClipboard: screenshotCopyToClipboard, oledBlack: oledBlack, automaticTheme: automaticTheme,
             lightStartMinutes: lightStartMinutes, darkStartMinutes: darkStartMinutes,
@@ -132,6 +136,8 @@ Scope {
             try {
                 const value = JSON.parse(text());
                 root.loadedFields = Object.assign({}, value);
+                root.email = Email.settings(value.email);
+                delete root.loadedFields.email;
                 delete root.loadedFields.interfaceStyle;
                 delete root.loadedFields.captureOptionsExpanded;
                 if (!Array.isArray(value.favorites) || value.favorites.some(id => typeof id !== "string")) throw Error("Invalid favorites");

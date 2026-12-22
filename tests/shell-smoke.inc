@@ -61,6 +61,9 @@
                 Qt.quit(); return;
             }
             screenshotToolbar.close();
+            shellNotificationCenter.showEmail("Synthetic sender","Synthetic subject",[]);
+            if (shellNotificationCenter.notices[0]?.summary !== "Synthetic sender") { console.log("ROOT_SMOKE_FAIL: email notification"); Qt.quit(); return; }
+            shellNotificationCenter.clearEmail();
             if ("recordingState" in shellCaptureService) {
                 console.log("ROOT_SMOKE_FAIL: recording remains"); Qt.quit(); return;
             }

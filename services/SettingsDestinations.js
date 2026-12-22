@@ -1,3 +1,4 @@
+.import "Email.js" as Email
 .import "AppSearch.js" as Ranking
 // Routes keep their IDs for search and IPC. A category can own subpages or inline sections.
 var destinations = [
@@ -14,11 +15,13 @@ var destinations = [
     {id:"appearance", title:"Color Scheme", categoryTitle:"Appearance", keywords:"appearance style colors light dark oled automatic schedule fonts icons themes"},
     {id:"appearance.wallpaper", title:"Wallpaper", category:"appearance", keywords:"background image particles"},
     {id:"notifications", title:"Notifications", keywords:"messages previews do not disturb"},
+    {id:"notifications.email", title:Email.tr("Email"), category:"notifications", keywords:"email mail inbox imap spacemail webmail unread reminders accounts"},
     {id:"privacy.lock", title:"Screen Lock", category:"power", inlineAnchor:"sessionLockDelay", keywords:"locking automatic lock delay idle sleep"},
     {id:"keyboard.help", title:"Shortcuts", keywords:"launcher navigation keyboard keys"},
     {id:"system.about", title:"About", keywords:"version shell information"}
 ];
 var submenus = {
+    "notifications": [{id:"notifications", title:Email.tr("General")}, {id:"notifications.email", title:Email.tr("Email")}],
     "connectivity": [{id:"network", title:"Network"}, {id:"bluetooth", title:"Bluetooth"}],
     "sound": [{id:"sound", title:"Output"}, {id:"sound.input", title:"Input"}, {id:"sound.applications", title:"Applications"}],
     "displays": [{id:"displays", title:"Monitors"}, {id:"displays.brightness", title:"Brightness"}, {id:"displays.night-light", title:"Night Light"}],

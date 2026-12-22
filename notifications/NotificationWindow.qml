@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "../services/Email.js" as Email
 import "../services"
 import "../launcher"
 import QtQuick
@@ -11,7 +12,18 @@ PanelWindow {
     required property var theme
     property var preferences: null
     readonly property var knownApps: store.knownApps
-    readonly property var notices: store.visibleNotices
+    readonly property var notices: emailNotice ? [emailNotice].concat(store.visibleNotices) : store.visibleNotices
+    property var emailNotice: null
+    function clearEmail() { emailNotice = null; emailExpiry.stop(); }
+    function showEmail(summary, body, actions) {
+        if (dnd) return;
+        popupMonitor.select();
+        emailNotice = {id:-1, appName:Email.tr("Email"), appIcon:"mail-unread-symbolic", summary:summary, body:body,
+            actions:actions.map(a => ({identifier:a.identifier, text:a.text, invoke:() => { clearEmail(); a.invoke(); }})),
+            dismiss:() => clearEmail()};
+        emailExpiry.restart();
+    }
+    Timer { id: emailExpiry; interval: 6000; onTriggered: root.clearEmail() }
     readonly property bool dnd: store.dnd
     readonly property double dndUntil: store.dndUntil
     function setDnd(minutes) { store.setDnd(minutes); }

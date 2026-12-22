@@ -27,3 +27,4 @@ SessionSettingsService 1.0 SessionSettingsService.qml
 BackendOperation 1.0 BackendOperation.qml
 BackendSnapshot 1.0 BackendSnapshot.qml
 WallpaperActivity 1.0 WallpaperActivity.qml
+EmailService 1.0 EmailService.qml
