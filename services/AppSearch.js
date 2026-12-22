@@ -10,10 +10,9 @@ const categoryAliases = new Map([
     ["webbrowser", ["browser", "browsers"]]
 ]);
 
-function categoryTerms(categories) {
+function categoryTerms(ids) {
     const terms = [];
-    for (const category of categories || []) {
-        const id = category.trim().toLowerCase();
+    for (const id of ids) {
         terms.push(id);
         const aliases = categoryAliases.get(id);
         if (aliases) terms.push(...aliases);
@@ -27,12 +26,13 @@ function normalize(entry, displayName) {
     const alias = original && original !== displayName ? original.toLowerCase() : "";
     const names = alias && alias !== name ? name + " " + alias : name;
     const generic = (entry.genericName || "").toLowerCase();
-    const keywords = entry.keywords, categories = categoryTerms(entry.categories);
+    const keywords = entry.keywords;
+    const categories = Array.from(entry.categories || [], tag => tag.trim().toLowerCase());
     return {entry, displayName, name, alias, generic, id:(entry.id || "").toLowerCase(),
         categories,
         nameWords:names.split(/[\s._-]+/),
         haystack:names + " " + generic + " " + (keywords ? keywords.join(" ").toLowerCase() : "")
-            + " " + categories.join(" ")};
+            + " " + categoryTerms(categories).join(" ")};
 }
 
 // One insertion, deletion, substitution or adjacent transposition. Short queries
@@ -98,8 +98,23 @@ function score(fields, query, fuzzy, queryWords) {
     return 0;
 }
 
-function isCategoryQuery(query) { return query.startsWith("category:"); }
-function categoryPrefix(id) { return "category:" + id + " "; }
+function isCategoryQuery(query) { return query.startsWith("category:") || query.startsWith("#"); }
+
+const primaryIcons = new Map([
+    ["game", "input-gaming"], ["graphics", "applications-graphics"],
+    ["development", "applications-development"], ["office", "applications-office"],
+    ["network", "network-wired"], ["utility", "applications-utilities"],
+    ["audio", "audio-x-generic"], ["video", "tv"], ["audiovideo", "media-playback-start"],
+    ["settings", "emblem-system"], ["system", "video-display"],
+    ["education", "edit-paste"], ["science", "accessories-calculator"],
+    ["webbrowser", "website"], ["email", "mail-unread"], ["music", "folder-music"]
+]);
+const technicalTags = new Set(["gtk", "qt", "kde", "gnome", "xfce", "lxqt", "motif", "java",
+    "consoleonly", "core", "application"]);
+
+function matchesCategories(fields, selected) {
+    return selected.every(item => fields.categories.includes(item.id));
+}
 
 function categoryLabel(id, tag) {
     if (id === "game") return "Games";
@@ -108,12 +123,15 @@ function categoryLabel(id, tag) {
     return tag.replace(/([a-z])([A-Z])/g, "$1 $2");
 }
 
-function categoryCatalog(index) {
+function categoryCatalog(index, selected = []) {
     const categories = new Map();
-    for (const {entry} of index) {
+    const chosen = new Set(selected.map(item => item.id));
+    for (const fields of index) {
+        if (!matchesCategories(fields, selected)) continue;
+        const entry = fields.entry;
         for (const tag of entry.categories || []) {
             const id = tag.trim().toLowerCase();
-            if (!id || /\s/.test(id) || id.length + "category:".length > 200) continue;
+            if (!id || chosen.has(id) || /\s/.test(id)) continue;
             if (!categories.has(id))
                 categories.set(id, {name:categoryLabel(id, tag.trim()), apps:new Set()});
             categories.get(id).apps.add(entry.id);
@@ -122,38 +140,50 @@ function categoryCatalog(index) {
     const rows = [];
     for (const [id, category] of categories) {
         const count = category.apps.size;
+        const icon = primaryIcons.get(id) || (id.endsWith("game") ? "input-gaming" : "applications-utilities");
         const entry = {kind:"category", id, name:category.name,
             genericName:"Category · " + count + (count === 1 ? " app" : " apps"),
-            iconSource:"../icons/applications-utilities-symbolic.svg"};
+            iconSource:"../icons/" + icon + "-symbolic.svg"};
         const terms = categoryTerms([id]);
         terms.push(entry.name.toLowerCase());
-        rows.push({entry, terms});
+        const technical = id.startsWith("x-") || technicalTags.has(id);
+        rows.push({entry, terms, technical});
     }
     return rows;
 }
 
-function categoryMatches(rows, text) {
+function categoryMatches(rows, text, expanded) {
     const matches = [];
-    for (const {entry, terms} of rows) {
+    let otherCount = 0;
+    for (const {entry, terms, technical} of rows) {
+        if (technical && !text) {
+            ++otherCount;
+            if (expanded) matches.push({entry, rank:10});
+            continue;
+        }
         if (!terms.some(term => term.includes(text))) continue;
-        const rank = terms.includes(text) ? 50 : terms.some(term => term.startsWith(text)) ? 40 : 30;
+        let rank = primaryIcons.has(entry.id) ? 40 : 30;
+        if (text) rank = terms.includes(text) ? 50 : terms.some(term => term.startsWith(text)) ? 40 : 30;
         matches.push({entry, label:entry.name, rank});
+    }
+    if (otherCount) {
+        matches.push({rank:20, entry:{kind:"categoryGroup", id:"other categories", name:"Other categories",
+            genericName:(expanded ? "Hide " : "Show ") + otherCount + (otherCount === 1 ? " technical tag" : " technical tags"),
+            iconSource:"../icons/view-more-symbolic.svg", expanded}});
     }
     return matches.sort(order);
 }
 
-function ranked(index, query, categories, selectedCategory = "") {
-    // Typing the same text as a completed selection must still show the picker.
-    const prefix = selectedCategory && categoryPrefix(selectedCategory);
-    const category = prefix && query.startsWith(prefix) ? selectedCategory : "";
+function ranked(index, query, categories, selected = [], expanded = false) {
     query = query.trim().toLowerCase();
-    if (!query || query.length > 200) return [];
-    if (category) query = query.slice(prefix.length).trim();
-    else if (isCategoryQuery(query))
-        return categoryMatches(categories || categoryCatalog(index), query.slice("category:".length).trim());
+    if ((!query && !selected.length) || query.length > 200) return [];
+    if (isCategoryQuery(query)) {
+        const text = query.slice(query.startsWith("#") ? 1 : "category:".length).trim();
+        return categoryMatches(categories || categoryCatalog(index, selected), text, expanded);
+    }
     const words = query.split(/\s+/), matches = [];
     for (const fields of index) {
-        if (category && !fields.categories.includes(category)) continue;
+        if (selected.length && !matchesCategories(fields, selected)) continue;
         const rank = query ? score(fields, query, false, words) : 30;
         if (rank) retainMatch(matches, fields, rank);
     }
@@ -161,7 +191,7 @@ function ranked(index, query, categories, selectedCategory = "") {
     // results after the literal pass.
     if (!matches.length && words.some(word => word.length >= 4)) {
         for (const fields of index) {
-            if (category && !fields.categories.includes(category)) continue;
+            if (selected.length && !matchesCategories(fields, selected)) continue;
             if (matchNameWords(words, fields.nameWords, true))
                 retainMatch(matches, fields, 10);
         }
@@ -190,8 +220,8 @@ function compareMatch(rank, label, entry, other) {
     return other.rank - rank || Number(!!entry.kind) - Number(!!other.entry.kind)
         || (label || entry.name || "").localeCompare(other.label || other.entry.name || "");
 }
-function search(index, query, selectedCategory = "") {
-    return ranked(index, query, null, selectedCategory).map(match => match.entry);
+function search(index, query, selected = [], expanded = false) {
+    return ranked(index, query, null, selected, expanded).map(match => match.entry);
 }
 
 function staticFields(title, description, keywords) {

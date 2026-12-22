@@ -10,6 +10,7 @@ ListView {
     required property var preferences
     property var entries: []
     property bool selectionEnabled: true
+    property bool filtersActive: false
     property string reconciledQuery: ""
     signal focusSearchRequested()
     signal activated(int index)
@@ -45,7 +46,7 @@ ListView {
         }
         if (resultRows.count > entries.length) resultRows.remove(entries.length, resultRows.count - entries.length);
         reconciledQuery = query;
-        if (query.trim()) {
+        if (query.trim() || filtersActive) {
             appState.selectedIndex = selectedIndex >= 0 ? selectedIndex
                 : Math.max(0, Math.min(previousIndex, entries.length - 1));
         }
@@ -83,6 +84,7 @@ ListView {
         Accessible.selected: selected
         Accessible.role: Accessible.ListItem
         Accessible.name: modelData.kind ? modelData.name : root.preferences.appName(modelData)
+        Accessible.description: modelData.kind ? (modelData.genericName || "") : ""
         Accessible.onPressAction: root.activated(index)
         AppIcon {
             lightTheme: root.theme.lightTheme

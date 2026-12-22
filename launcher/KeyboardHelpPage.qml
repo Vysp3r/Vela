@@ -9,8 +9,10 @@ Column {
         model: [
             {title: "Launcher", rows: [
                 "Type — Search apps, settings and actions",
-                "Type category: and keep typing to filter categories. Choose one with ↑ / ↓ and Enter, or click it.",
-                "After choosing a category, type an app name to narrow the results.",
+                "Type # or category: to browse categories. Keep typing to filter them.",
+                "↑ / ↓ then Tab or Enter — Choose a category. You can also click it.",
+                "Type an app name or add another # filter. Apps must match every category.",
+                "Escape — Return to the category picker. Backspace in an empty field removes the last filter.",
                 "Arrow keys — Move between pinned apps. Use ↑ / ↓ for search results.",
                 "Enter — Open the selected result or pinned app",
                 "Space — Open a focused pinned app",

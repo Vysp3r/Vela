@@ -643,6 +643,7 @@ ShellRoot {
                     const audioApp = launcher.applications.find(entry => entry.id === "c");
                     if (!audioApp) throw Error("Staged desktop entry missing");
                     launcher.applications = [{id: "a", name: "Audio editor"}, {id: "b", name: "Audio"}, audioApp,
+                        {id: "player", name: "Player", categories: ["Audio", "GTK"]},
                         {id: "hidden", name: "Hidden", noDisplay: true, categories: ["Game"]}];
                     state.searchText = "category:audio";
                     if (launcher.currentItems.map(e => e.id).join() !== "audio,audiovideo" ||
@@ -659,38 +660,53 @@ ShellRoot {
                     shortcutSearch.forceActiveFocus();
                     keys.tryCompare(shortcutSearch, "activeFocus", true, 1000);
                     state.searchText = "category:";
-                    if (launcher.currentItems.map(e => e.id).join() !== "audio,audiovideo")
+                    if (launcher.currentItems.map(e => e.id).join() !== "audio,audiovideo,other categories")
                         throw Error("Picker did not list the desktop entry categories");
+                    state.selectedIndex = 2;
+                    keys.keyClick(Qt.Key_Return);
+                    if (launcher.currentItems[3]?.id !== "gtk") throw Error("Technical categories did not expand");
+                    keys.keyClick(Qt.Key_Return);
+                    if (launcher.currentItems.length !== 3) throw Error("Technical categories did not collapse");
                     keys.keyClick(Qt.Key_M);
                     if (launcher.currentItems.length !== 1 || launcher.currentItems[0].id !== "audiovideo" ||
                             launcher.currentItems[0].kind !== "category")
                         throw Error("Typing a category alias did not narrow the picker");
                     keys.keyClick(Qt.Key_Backspace);
-                    if (launcher.currentItems.length !== 2) throw Error("Backspace did not restore the category list");
+                    if (launcher.currentItems.length !== 3) throw Error("Backspace did not restore the category list");
                     keys.keyClick(Qt.Key_Down);
                     keys.keyClick(Qt.Key_Return);
-                    if (shortcutSearch.text !== "category:audiovideo " || !shortcutSearch.activeFocus ||
+                    if (shortcutSearch.text || !shortcutSearch.activeFocus || shortcutSearch.categories[0]?.id !== "audiovideo" ||
                             state.selectedIndex !== 0 || launcher.currentItems[0]?.id !== "c")
                         throw Error("Keyboard category selection did not filter apps");
                     keys.keyClick(Qt.Key_S);
-                    if (state.searchText !== "category:audiovideo s" || launcher.currentItems[0]?.id !== "c")
+                    if (state.searchText !== "s" || launcher.currentItems[0]?.id !== "c")
                         throw Error("Cannot refine the chosen category");
-                    keys.keyClick(Qt.Key_Backspace);
-                    keys.keyClick(Qt.Key_Backspace);
-                    if (launcher.currentItems[0]?.kind !== "category") throw Error("Editing the category must reopen the picker");
+                    keys.keyClick(Qt.Key_Escape);
+                    if (shortcutSearch.categories.length || state.searchText !== "category:" || launcher.currentItems[0]?.kind !== "category")
+                        throw Error("Escape did not return to the category picker");
+                    state.searchText = "#multimedia";
                     keys.keyClick(Qt.Key_Space);
                     if (launcher.currentItems[0]?.kind !== "category") throw Error("Typing a space must not select a category");
-                    keys.keyClick(Qt.Key_Return);
-                    if (launcher.currentItems.map(e => e.id).join() !== "c" || !state.launcherOpen)
-                        throw Error("Enter on an exact category must show only its apps");
+                    keys.keyClick(Qt.Key_Tab);
+                    if (launcher.currentItems.map(e => e.id).join() !== "c" || !shortcutSearch.activeFocus)
+                        throw Error("Tab did not select the shorthand category");
                     state.searchText = "category:audio";
+                    if (launcher.currentItems.map(e => e.id).join() !== "audio")
+                        throw Error("Additional categories must only include compatible, unselected tags");
                     const picker = root.findItem(launcher.contentItem, "launcherSearchResults");
                     picker.forceLayout();
                     const categoryRow = picker.itemAtIndex(0);
                     keys.mouseClick(categoryRow, categoryRow.width / 2, categoryRow.height / 2);
-                    if (shortcutSearch.text !== "category:audio " || !shortcutSearch.activeFocus ||
-                            launcher.currentItems[0]?.id !== "c" || !state.launcherOpen)
+                    if (shortcutSearch.text || !shortcutSearch.activeFocus || shortcutSearch.categories.length !== 2 ||
+                            launcher.currentItems.map(e => e.id).join() !== "c" || !state.launcherOpen)
                         throw Error("Clicking a category did not filter apps");
+                    const chip = root.findItem(shortcutSearch, "removeCategory-audiovideo");
+                    chip.parent.forceLayout();
+                    keys.mouseClick(chip, chip.width / 2, chip.height / 2);
+                    if (shortcutSearch.categories.length !== 1 || launcher.currentItems.map(e => e.id).join() !== "player,c")
+                        throw Error("Removing one category did not preserve the other");
+                    keys.keyClick(Qt.Key_Backspace);
+                    if (shortcutSearch.categories.length || launcher.searchIndexActive) throw Error("Backspace did not clear the last chip");
                     state.searchText = "Some audio";
                     if (state.selectedIndex !== 0 || !launcher.currentItems[0] || launcher.currentItems[0].id !== "c")
                         throw Error("Shortcut case selected the wrong result");

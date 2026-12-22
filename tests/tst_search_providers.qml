@@ -51,7 +51,7 @@ TestCase {
         compare(ids("browsers"), "browser");
         compare(ids("multimedia"), "player");
         function selected(id, text) {
-            return Search.search(index, Search.categoryPrefix(id) + text, id).map(app => app.id).join();
+            return Search.search(index, text, [{id}]).map(app => app.id).join();
         }
         compare(ids("CATEGORY: Games "), "game");
         compare(ids("category:game"), "game,boardgame");
@@ -65,7 +65,7 @@ TestCase {
         compare(selected("utility", "chess"), "");
         compare(selected("utility", "chses"), "");
         compare(ids("category:unknown"), "");
-        compare(selected("game", " ".repeat(200) + "chess"), "");
+        compare(selected("game", "x".repeat(201)), "");
     }
     function test_categoryPicker() {
         const entries = [
@@ -76,18 +76,18 @@ TestCase {
         ];
         const index = entries.map(app => Search.normalize(app, app.name));
         const rows = Search.search(index, " CATEGORY:  ");
-        compare(rows.map(row => row.name).join(), "Board Game,Games,Utilities");
-        compare(rows.map(row => row.id).join(), "boardgame,game,utility");
+        compare(rows.map(row => row.name).join(), "Games,Utilities,Board Game");
+        compare(rows.map(row => row.id).join(), "game,utility,boardgame");
         verify(rows.every(row => row.kind === "category"));
-        compare(rows[0].genericName, "Category · 1 app");
-        compare(rows[1].genericName, "Category · 2 apps");
-        const completed = Search.categoryPrefix(rows[1].id);
-        compare(Search.search(index, completed)[0].kind, "category");
-        compare(Search.search(index, completed, rows[1].id).map(app => app.id).join(), "cards,chess");
-        compare(Search.search(index, "category:game", rows[1].id)[0].kind, "category");
-        compare(Search.search(index, "category:utility ", rows[1].id)[0].kind, "category");
+        compare(rows[0].genericName, "Category · 2 apps");
+        compare(rows[1].genericName, "Category · 1 app");
+        compare(Search.search(index, "", [rows[0]]).map(app => app.id).join(), "cards,chess");
+        compare(Search.search(index, "#", [rows[0]]).map(row => row.id).join(), "boardgame");
+        compare(Search.search(index, "", [rows[0], rows[2]]).map(app => app.id).join(), "chess");
+        compare(Search.search(index, "crads", [rows[0], rows[2]]).length, 0);
+        compare(Search.search(index, "", [rows[0], rows[1]]).length, 0);
         compare(Search.search(index.slice(-1), "category:").length, 0);
-        const many = Array.from({length:50}, (_,i) => "X-Fixture-" + i);
+        const many = Array.from({length:50}, (_,i) => "Fixture-" + i);
         const large = [Search.normalize({id:"many", categories:many}, "Many")];
         compare(Search.merge(Search.ranked(large, "category:"), [], "category:").length, 50);
     }
@@ -96,7 +96,7 @@ TestCase {
             id:"item-" + i, name:"Player", categories:["AudioVideo"]
         }));
         const index = apps.map(app => Search.normalize(app, app.name));
-        compare(Search.search(index, "category:audiovideo ", "audiovideo").map(app => app.id).join(),
+        compare(Search.search(index, "", [{id:"audiovideo"}]).map(app => app.id).join(),
             apps.slice(0, 40).map(app => app.id).join());
         const suggestions = Search.search(index, "category:audio");
         compare(suggestions.length, 1);
@@ -122,13 +122,31 @@ TestCase {
         compare(choices("net"), "network");
         compare(choices("inter"), "network");
         compare(choices("xyz"), "");
-        compare(choices(""), "boardgame,game,graphics,network,webbrowser");
+        compare(choices(""), "game,graphics,network,webbrowser,boardgame");
         compare(choices("game"), "game,boardgame");
         compare(choices("games"), "game");
         compare(choices("internet"), "network");
         compare(choices("web browser"), "webbrowser");
         compare(Search.search(index, "category:games paint").length, 0);
         compare(Search.search(index.slice(1), "category:ga").length, 0);
+    }
+    function test_categoryGroupsAndShorthand() {
+        const tags = ["Game", "Development", "Office", "Graphics", "GTK", "Qt", "X-Fixture"];
+        const index = [Search.normalize({id:"a", categories:tags}, "A")];
+        const rows = Search.search(index, "#");
+        compare(rows.length, 5);
+        compare(rows[4].kind, "categoryGroup");
+        verify(!rows[4].expanded);
+        compare(new Set(rows.slice(0,4).map(row => row.iconSource)).size, 4);
+        const expanded = Search.search(index, "category:", [], true);
+        verify(expanded[4].expanded);
+        compare(expanded.slice(5).map(row => row.id).join(), "gtk,qt,x-fixture");
+        for (const text of ["games", "gam", "GTK", "x-fi", "programming"]) {
+            const match = Search.search(index, "#" + text);
+            compare(match.length, 1);
+            compare(match[0].kind, "category");
+            compare(match[0].id, Search.search(index, "category:" + text)[0].id);
+        }
     }
     function test_removedProviders() {
         for (const query of ["2+3*4", "10 km to mi", "emoji heart", "symbol degree", ":smile:"])
