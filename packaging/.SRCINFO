@@ -62,7 +62,7 @@ pkgbase = vela
 	depends = hyprpicker
 	depends = wl-clipboard
 	source = vela-0.1.20.tar.gz
-	sha256sums = e7a2755013868367b2983871e5104a8d26bbde3696a66ab127236127b0258447
+	sha256sums = b03d074d13730018ca1a55811e14a1f5b317d6bb93642675c0838c805eb41140
 
 pkgname = vela
 	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup
@@ -71,6 +71,7 @@ pkgname = vela
 	optdepends = hyprsunset: Night Light controls
 	optdepends = gnome-keyring: optional Secret Service and login keyring
 	optdepends = librewolf: suggested web browser
+	optdepends = exo: modify application desktop entries from the launcher
 	optdepends = thunar: suggested file manager (or configure another default file manager)
 	optdepends = tumbler: thumbnail previews in Thunar
 	optdepends = thunar-volman: removable device management in Thunar

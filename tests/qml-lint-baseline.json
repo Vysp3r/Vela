@@ -33,7 +33,7 @@
     "file": "launcher/LauncherWindow.qml",
     "kind": "Warning",
     "message": "Unqualified access [unqualified]",
-    "source": "const request = AppLaunch.request([entry.id + \".desktop\"], Hyprland.usingLua);"
+    "source": "const request = AppLaunch.request(argv, Hyprland.usingLua);"
   },
   {
     "file": "launcher/LauncherWindow.qml",

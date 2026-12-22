@@ -13,6 +13,7 @@ ListView {
     property string reconciledQuery: ""
     signal focusSearchRequested()
     signal activated(int index)
+    signal modifyRequested(var argv)
     clip: true
     spacing: theme.tight
     boundsBehavior: Flickable.StopAtBounds
@@ -92,7 +93,9 @@ ListView {
             Text { textFormat: Text.PlainText; font.family: root.theme.fontFamily; text: row.modelData.kind ? row.modelData.name : root.preferences.appName(row.modelData); color: root.theme.text; font.pixelSize: root.theme.bodyText; elide: Text.ElideRight; width: parent.width }
             Text { textFormat: Text.PlainText; font.family: root.theme.fontFamily; text: row.modelData.kind ? (row.modelData.genericName || "") : "App" + (row.modelData.genericName || row.modelData.comment ? " · " + (row.modelData.genericName || row.modelData.comment) : ""); visible: !!text; color: root.theme.secondaryText; font.pixelSize: root.theme.smallText; elide: Text.ElideRight; width: parent.width }
         }
-        ShellMenu {
+        AppMenu {
+            entry: row.modelData
+            onModifyRequested: argv => root.modifyRequested(argv)
             id: menu
             objectName: "searchResultMenu"
             theme: root.theme

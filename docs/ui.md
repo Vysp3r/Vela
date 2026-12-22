@@ -67,6 +67,13 @@ and pinned apps use the same accent tint and focus outline. The favorites grid h
 up to twelve pins in four columns and three rows. When the display is too short for
 the pinned rows, the grid scrolls and reveals keyboard selection.
 
+Right-click or press Menu on a pin or app result to access **Modify**. On menu open,
+Vela checks for the optional Xfce editor (`exo-desktop-item-edit`, packaged in
+`exo` on Arch) and looks up `<id>.desktop` in XDG application directories,
+with user overrides first. Missing files, unavailable pins and missing editors
+omit the action. The editor handles saving. Vela passes the path through the
+normal application launch flow and does not create copies on open.
+
 The status row order is Network/VPN, Bluetooth, Sound, Battery, Settings and Power.
 Network remains available for a present non-loopback device while disconnected;
 Bluetooth remains available for an adapter while off. Sound hides only when no input

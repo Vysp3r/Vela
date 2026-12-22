@@ -10,6 +10,7 @@ Rectangle {
     signal navigateRequested(int horizontal, int vertical)
     property bool selected: false
     signal activated()
+    signal modifyRequested(var argv)
     radius: theme.cardRadius
     color: selected ? theme.selectionBackground(mouse.pressed, false)
         : mouse.pressed ? Qt.tint(theme.card, theme.pressedOverlay) : theme.card
@@ -20,7 +21,7 @@ Rectangle {
     property bool dragging: false
     Accessible.onPressAction: { if (!entry.unavailable) activated(); }
     Accessible.role: Accessible.Button
-    Accessible.name: preferences.appName(entry) + ", pinned. Menu to unpin or reorder"
+    Accessible.name: preferences.appName(entry) + ", pinned. Menu for app actions"
     Keys.onEnterPressed: { if (!entry.unavailable) activated(); }
     Keys.onReturnPressed: { if (!entry.unavailable) activated(); }
     Keys.onDownPressed: navigateRequested(0, 1)
@@ -43,7 +44,10 @@ Rectangle {
         Drag.keys: ["vela-pinned-app"]
         Drag.hotSpot.x: 0; Drag.hotSpot.y: 0
     }
-    ShellMenu {
+    AppMenu {
+        objectName: "pinnedAppMenu"
+        entry: root.entry
+        onModifyRequested: argv => root.modifyRequested(argv)
         id: menu
         theme: root.theme
         ShellMenuItem { theme: root.theme; text: "Unpin"; onTriggered: root.preferences.toggle(root.entry.id) }
