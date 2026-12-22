@@ -10,7 +10,7 @@ Column {
             {title: "Launcher", rows: [
                 "Type — Search apps, settings and actions",
                 "Type category: and keep typing to filter categories. Choose one with ↑ / ↓ and Enter, or click it.",
-                "Type category:games to show only games. Add a name to narrow the results.",
+                "After choosing a category, type an app name to narrow the results.",
                 "Arrow keys — Move between pinned apps. Use ↑ / ↓ for search results.",
                 "Enter — Open the selected result or pinned app",
                 "Space — Open a focused pinned app",

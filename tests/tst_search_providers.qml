@@ -50,16 +50,22 @@ TestCase {
         compare(ids("internet"), "browser");
         compare(ids("browsers"), "browser");
         compare(ids("multimedia"), "player");
-        compare(ids("CATEGORY: Games "), "cards,chess");
-        compare(ids("category:game"), "cards,chess");
-        compare(ids("category:boardgame"), "chess");
-        compare(ids("category:games che"), "chess");
-        compare(ids("category:games chses"), "chess");
-        compare(ids("category:games guide"), "");
-        compare(ids("category:utilities chess"), "");
-        compare(ids("category:utilities chses"), "");
+        function selected(id, text) {
+            return Search.search(index, Search.categoryPrefix(id) + text, id).map(app => app.id).join();
+        }
+        compare(ids("CATEGORY: Games "), "game");
+        compare(ids("category:game"), "game,boardgame");
+        compare(ids("category:boardgame"), "boardgame");
+        compare(ids("category:games chess"), "");
+        compare(selected("game", ""), "cards,chess");
+        compare(selected("boardgame", ""), "chess");
+        compare(selected("game", "che"), "chess");
+        compare(selected("game", "chses"), "chess");
+        compare(selected("game", "guide"), "");
+        compare(selected("utility", "chess"), "");
+        compare(selected("utility", "chses"), "");
         compare(ids("category:unknown"), "");
-        compare(ids("category:games " + " ".repeat(200) + "chess"), "");
+        compare(selected("game", " ".repeat(200) + "chess"), "");
     }
     function test_categoryPicker() {
         const entries = [
@@ -75,7 +81,11 @@ TestCase {
         verify(rows.every(row => row.kind === "category"));
         compare(rows[0].genericName, "Category · 1 app");
         compare(rows[1].genericName, "Category · 2 apps");
-        compare(Search.search(index, "category:" + rows[1].id + " ").map(app => app.id).join(), "cards,chess");
+        const completed = Search.categoryPrefix(rows[1].id);
+        compare(Search.search(index, completed)[0].kind, "category");
+        compare(Search.search(index, completed, rows[1].id).map(app => app.id).join(), "cards,chess");
+        compare(Search.search(index, "category:game", rows[1].id)[0].kind, "category");
+        compare(Search.search(index, "category:utility ", rows[1].id)[0].kind, "category");
         compare(Search.search(index.slice(-1), "category:").length, 0);
         const many = Array.from({length:50}, (_,i) => "X-Fixture-" + i);
         const large = [Search.normalize({id:"many", categories:many}, "Many")];
@@ -86,7 +96,7 @@ TestCase {
             id:"item-" + i, name:"Player", categories:["AudioVideo"]
         }));
         const index = apps.map(app => Search.normalize(app, app.name));
-        compare(Search.search(index, "category:multimedia").map(app => app.id).join(),
+        compare(Search.search(index, "category:audiovideo ", "audiovideo").map(app => app.id).join(),
             apps.slice(0, 40).map(app => app.id).join());
         const suggestions = Search.search(index, "category:audio");
         compare(suggestions.length, 1);
@@ -113,7 +123,10 @@ TestCase {
         compare(choices("inter"), "network");
         compare(choices("xyz"), "");
         compare(choices(""), "boardgame,game,graphics,network,webbrowser");
-        compare(Search.search(index, "category:games")[0].id, "chess");
+        compare(choices("game"), "game,boardgame");
+        compare(choices("games"), "game");
+        compare(choices("internet"), "network");
+        compare(choices("web browser"), "webbrowser");
         compare(Search.search(index, "category:games paint").length, 0);
         compare(Search.search(index.slice(1), "category:ga").length, 0);
     }

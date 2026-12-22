@@ -645,8 +645,9 @@ ShellRoot {
                     launcher.applications = [{id: "a", name: "Audio editor"}, {id: "b", name: "Audio"}, audioApp,
                         {id: "hidden", name: "Hidden", noDisplay: true, categories: ["Game"]}];
                     state.searchText = "category:audio";
-                    if (launcher.currentItems.map(e => e.id).join() !== "c")
-                        throw Error("Category filter must exclude untagged apps and Settings");
+                    if (launcher.currentItems.map(e => e.id).join() !== "audio,audiovideo" ||
+                            !launcher.currentItems.every(e => e.kind === "category"))
+                        throw Error("An exact category must remain in the picker");
                     state.searchText = "multimedia";
                     if (launcher.currentItems[0]?.id !== "c") throw Error("Application category alias missing");
                     const ranked = launcher.search("audio");
@@ -672,8 +673,17 @@ ShellRoot {
                             state.selectedIndex !== 0 || launcher.currentItems[0]?.id !== "c")
                         throw Error("Keyboard category selection did not filter apps");
                     keys.keyClick(Qt.Key_S);
-                    if (state.searchText !== "category:audiovideo s") throw Error("Cannot refine the chosen category");
-                    state.searchText = "category:au";
+                    if (state.searchText !== "category:audiovideo s" || launcher.currentItems[0]?.id !== "c")
+                        throw Error("Cannot refine the chosen category");
+                    keys.keyClick(Qt.Key_Backspace);
+                    keys.keyClick(Qt.Key_Backspace);
+                    if (launcher.currentItems[0]?.kind !== "category") throw Error("Editing the category must reopen the picker");
+                    keys.keyClick(Qt.Key_Space);
+                    if (launcher.currentItems[0]?.kind !== "category") throw Error("Typing a space must not select a category");
+                    keys.keyClick(Qt.Key_Return);
+                    if (launcher.currentItems.map(e => e.id).join() !== "c" || !state.launcherOpen)
+                        throw Error("Enter on an exact category must show only its apps");
+                    state.searchText = "category:audio";
                     const picker = root.findItem(launcher.contentItem, "launcherSearchResults");
                     picker.forceLayout();
                     const categoryRow = picker.itemAtIndex(0);

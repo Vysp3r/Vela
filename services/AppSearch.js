@@ -99,6 +99,7 @@ function score(fields, query, fuzzy, queryWords) {
 }
 
 function isCategoryQuery(query) { return query.startsWith("category:"); }
+function categoryPrefix(id) { return "category:" + id + " "; }
 
 function categoryLabel(id, tag) {
     if (id === "game") return "Games";
@@ -118,41 +119,38 @@ function categoryCatalog(index) {
             categories.get(id).apps.add(entry.id);
         }
     }
-    const rows = [], exact = new Set();
+    const rows = [];
     for (const [id, category] of categories) {
         const count = category.apps.size;
         const entry = {kind:"category", id, name:category.name,
             genericName:"Category · " + count + (count === 1 ? " app" : " apps"),
             iconSource:"../icons/applications-utilities-symbolic.svg"};
         const terms = categoryTerms([id]);
-        for (const term of terms) exact.add(term);
         terms.push(entry.name.toLowerCase());
         rows.push({entry, terms});
     }
-    return {rows, exact};
+    return rows;
 }
 
 function categoryMatches(rows, text) {
     const matches = [];
     for (const {entry, terms} of rows) {
-        const prefix = terms.some(term => term.startsWith(text));
-        if (prefix || terms.some(term => term.includes(text)))
-            matches.push({entry, label:entry.name, rank:prefix ? 40 : 30});
+        if (!terms.some(term => term.includes(text))) continue;
+        const rank = terms.includes(text) ? 50 : terms.some(term => term.startsWith(text)) ? 40 : 30;
+        matches.push({entry, label:entry.name, rank});
     }
     return matches.sort(order);
 }
 
-function ranked(index, query, categories) {
+function ranked(index, query, categories, selectedCategory = "") {
+    // Typing the same text as a completed selection must still show the picker.
+    const prefix = selectedCategory && categoryPrefix(selectedCategory);
+    const category = prefix && query.startsWith(prefix) ? selectedCategory : "";
     query = query.trim().toLowerCase();
     if (!query || query.length > 200) return [];
-    let category = "";
-    if (isCategoryQuery(query)) {
-        const catalog = categories || categoryCatalog(index);
-        const text = query.slice("category:".length).trim();
-        category = text.split(/\s+/, 1)[0];
-        if (!catalog.exact.has(category)) return categoryMatches(catalog.rows, text);
-        query = text.slice(category.length).trim();
-    }
+    if (category) query = query.slice(prefix.length).trim();
+    else if (isCategoryQuery(query))
+        return categoryMatches(categories || categoryCatalog(index), query.slice("category:".length).trim());
     const words = query.split(/\s+/), matches = [];
     for (const fields of index) {
         if (category && !fields.categories.includes(category)) continue;
@@ -192,7 +190,9 @@ function compareMatch(rank, label, entry, other) {
     return other.rank - rank || Number(!!entry.kind) - Number(!!other.entry.kind)
         || (label || entry.name || "").localeCompare(other.label || other.entry.name || "");
 }
-function search(index, query) { return ranked(index, query).map(match => match.entry); }
+function search(index, query, selectedCategory = "") {
+    return ranked(index, query, null, selectedCategory).map(match => match.entry);
+}
 
 function staticFields(title, description, keywords) {
     const name = title.toLowerCase().replace(/^open /, "");

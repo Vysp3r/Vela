@@ -143,6 +143,7 @@ PanelWindow {
     // Subscribe to the query only after the index exists. An empty catalogue is still active.
     readonly property var activeSearchIndex: searchIndexActive ? buildSearchIndex() : null
     readonly property var searchIndex: activeSearchIndex || []
+    property string selectedCategory: ""
     // Reuse category counts across edits, releasing them with the picker.
     readonly property bool categorySearchActive: searchIndexActive && AppSearch.isCategoryQuery(appState.searchText.trim().toLowerCase())
     readonly property var activeCategories: categorySearchActive && activeSearchIndex ? AppSearch.categoryCatalog(activeSearchIndex) : null
@@ -153,7 +154,7 @@ PanelWindow {
     function search(raw) {
         const query = raw.trim().toLowerCase();
         if (!query) return [];
-        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), query, activeCategories);
+        const apps = AppSearch.ranked(activeSearchIndex || buildSearchIndex(), raw, activeCategories, selectedCategory);
         const actions = AppSearch.isCategoryQuery(query) ? [] : SearchProviders.search(raw).concat(Catalog.actions());
         return AppSearch.merge(apps, actions, query);
     }
@@ -161,7 +162,9 @@ PanelWindow {
         const entry = currentItems[index];
         if (!entry || entry.unavailable) return;
         if (entry.kind === "category") {
-            appState.searchText = "category:" + entry.id + " ";
+            appState.searchText = AppSearch.categoryPrefix(entry.id);
+            selectedCategory = entry.id;
+            appState.selectedIndex = 0;
             searchField.focusInput();
             searchField.cursorPosition = appState.searchText.length;
             return;
@@ -201,6 +204,7 @@ PanelWindow {
             Qt.callLater(() => { if (window.searchField) window.searchField.focusInput(); });
         } else {
             // Navigation belongs to this launcher visit; drafts have a separate lifetime.
+            selectedCategory = "";
             settingsMemory.resetNavigation = true;
             settingsMemory.navigation = null;
         }
@@ -223,7 +227,11 @@ PanelWindow {
             window.settingsMemory.resetNavigation = false;
             window.settingsMemory.navigation = null;
         }
-        function onSearchTextChanged() { window.appState.selectedIndex = 0 }
+        function onSearchTextChanged() {
+            if (window.selectedCategory && !window.appState.searchText.startsWith(AppSearch.categoryPrefix(window.selectedCategory)))
+                window.selectedCategory = "";
+            window.appState.selectedIndex = 0;
+        }
         function onActivePopoverChanged() {
             if (window.normalizingPage) return;
             const requested = window.appState.activePopover;

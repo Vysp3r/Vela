@@ -7,20 +7,20 @@ with running windows.
 Application search indexes the `Categories` list from each visible desktop entry.
 Ordinary queries match category IDs and common menu labels such as `games`,
 `utilities`, `internet`, `browsers`, `programming` and `multimedia` alongside app names
-and keywords. A leading `category:` restricts results to apps with that exact
-category ID or alias, ignoring case. For example, `category:games` lists apps
-tagged `Game` alphabetically. In `category:games chess`, the remaining text uses
-normal app ranking and typo matching within that category.
+and keywords.
 
 With just `category:`, the launcher lists all categories provided by visible
 apps, sorted by label and showing the number of apps in each. Aliases do not
 create extra rows. The 40-app limit does not apply to this list. As the user
 types, the picker filters category labels, IDs and aliases without regard to
-case. Prefixes rank above matches within a name. For example, `category:gr`
-suggests Graphics and `category:inter` suggests Network. An exact ID or alias
-still switches directly to the matching apps. Clicking a
-category or pressing Enter fills in its desktop category ID and a space, keeping
-the search field focused so the user can narrow the results immediately.
+case. Exact matches come first, followed by prefixes and then matches within a
+name. Even an exact match such as `category:games` stays in the picker.
+
+Clicking a category or pressing Enter selects it and fills in its desktop
+category ID and a space. Only then does the launcher show that category's apps.
+The field keeps focus for normal app search and typo matching within the
+selection. Editing the category or deleting its separating space reopens the
+picker. Typing or pasting the same text cannot select a category.
 
 `services/SearchProviders.js` adds local Settings results, with a 200-character input
 limit and at most six matches. It does not start processes or use a network.
