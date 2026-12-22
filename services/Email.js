@@ -2,7 +2,7 @@
 
 function settings(raw) {
     const value = raw || {};
-    const result = {enabled:false, panel:true, count:true, hideEmpty:false, direct:false,
+    const result = {enabled:false, panel:true, count:false, hideEmpty:false, direct:false,
         idle:true, notifications:true, summary:false, hideSender:false, hideSubject:false,
         openAction:true, readAction:true};
     for (const key of Object.keys(result))
@@ -109,7 +109,7 @@ var french = {
     "Secure connection failed. Check the host, certificate and TLS mode.":"Échec de la connexion sécurisée. Vérifiez le serveur, le certificat et le mode TLS.",
     "Separate up to eight names with commas.":"Séparez les noms par des virgules (huit maximum).",
     "Show email icon":"Afficher l’icône de messagerie",
-    "Show unread count":"Afficher le nombre de messages non lus",
+    "Show unread count instead of a dot":"Afficher le nombre de messages non lus au lieu d’un point",
     "Sign-in failed. Check your credentials, then refresh.":"Échec de connexion. Vérifiez vos identifiants puis actualisez.",
     "Stored in your system keyring.":"Enregistré dans le trousseau du système.",
     "Summarize unread mail at startup":"Résumer les messages non lus au démarrage",

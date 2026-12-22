@@ -428,7 +428,9 @@ monitored folder can give it a new UID and count as a delivery there.
 
 Settings live under Notifications → Email. The Spacemail preset uses the
 [provider’s login page](https://www.spaceship.com/en-GB/knowledgebase/login-to-spacemail-webmail/).
-The envelope belongs to the existing launcher status row. Its item popup
+The launcher envelope shows one accent dot for any unread mail by default.
+The numeric count is optional. The tooltip and popup retain per-account counts.
+The item popup
 uses the launcher’s selected display, logical coordinates and theme scale.
 Vela has no independent persistent panel or configurable edge. Direct clicks
 prefer the first configured webmail account with unread mail, then the first

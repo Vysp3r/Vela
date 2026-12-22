@@ -127,7 +127,7 @@ Column {
             title: Email.tr("Launcher panel")
             theme: root.theme
             Toggle { key:"panel"; text:Email.tr("Show email icon") }
-            Toggle { key:"count"; text:Email.tr("Show unread count") }
+            Toggle { key:"count"; text:Email.tr("Show unread count instead of a dot") }
             Toggle { key:"hideEmpty"; text:Email.tr("Hide when there is no unread mail") }
             Toggle { key:"direct"; text:Email.tr("Open webmail on click") }
             Choice {

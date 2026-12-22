@@ -17,6 +17,19 @@ StatusButton {
     iconSource: leadingIcon ? "../icons/mail-unread-symbolic.svg" : ""
     iconName: counter ? "" : "mail-unread-symbolic"
     width: counter ? implicitWidth + theme.iconSize + theme.tight : theme.controlHeight
+    Rectangle {
+        objectName: "emailUnreadDot"
+        visible: !root.counter && root.service.count > 0
+        anchors.centerIn: parent
+        anchors.horizontalCenterOffset: Math.round(root.iconSize / 2)
+        anchors.verticalCenterOffset: -Math.round(root.iconSize / 2)
+        width: Math.round(10 * root.theme.uiScale)
+        height: width
+        radius: width / 2
+        color: root.theme.accent
+        border.color: root.color
+        border.width: Math.max(1, Math.round(1.5 * root.theme.uiScale))
+    }
     active: popup.visible
     tooltipEnabled: !popup.visible && !menu.visible
     onActivated: {

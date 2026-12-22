@@ -63,7 +63,7 @@ pkgbase = vela
 	depends = hyprpicker
 	depends = wl-clipboard
 	source = vela-0.1.21.tar.gz
-	sha256sums = 9de596ef720c7945157f1326775b75e48b0f0d9d82a3aeeafa603d2fb10edb05
+	sha256sums = 909be6b230b61c6161f6f77db23c623ce1a66981cf3b660292fc5cbec5692683
 
 pkgname = vela
 	optdepends = vela-sddm-config: optional SDDM theme and reviewed login setup

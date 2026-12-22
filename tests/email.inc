@@ -32,6 +32,19 @@
                 if (mail.count !== 3 || center.title || JSON.stringify(prefs.privateSettings()).includes("never-save")) throw Error("Startup or privacy");
                 const button=root.findItem(launcher.contentItem,"statusEmailButton");
                 if (!button || !button.visible || !button.detail.includes("Personal")) throw Error("Missing panel");
+                const dot = root.findItem(button,"emailUnreadDot");
+                const label = root.findItem(button,"statusButtonLabel");
+                if (!dot?.visible || label.visible) throw Error("Expected one dot for multiple unread messages");
+                update("personal",[],0);
+                if (!dot.visible || mail.count !== 1) throw Error("Missing single unread dot");
+                update("studio",[],0);
+                if (dot.visible || !button.visible) throw Error("Expected plain envelope");
+                update("personal",items,0);
+                update("studio",[["Alex Rivera","Design review moved to Thursday"]],0);
+                prefs.setEmail({count:true});
+                if (dot.visible || !label.visible || label.text !== "3") throw Error("Numeric badge preference");
+                prefs.setEmail({count:false});
+                keys.wait(120);
                 function shot(item,name) {
                     item.grabToImage(result => result.saveToFile(Quickshell.shellPath(name+".png")));
                     keys.wait(280);
